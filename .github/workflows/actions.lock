@@ -5,7 +5,7 @@ version: 'v0.0.3'
 workflows:
     '.github/workflows/autofix.yml':
         - 'actions/checkout@v7.0.1'
-        - 'astral-sh/setup-uv@v10.4.0'
+        - 'astral-sh/setup-uv@v10.4.2'
         - 'autofix-ci/action@v1.3.4'
     '.github/workflows/docs.yml':
         - 'actions/checkout@v7.0.1'
@@ -13,14 +13,14 @@ workflows:
         - 'actions/deploy-pages@v5.0.1'
         - 'actions/upload-pages-artifact@v5.0.0'
         - 'swatinem/rust-cache@v2.9.3'
-        - 'taiki-e/install-action@v2.90.11'
+        - 'taiki-e/install-action@v2.90.12'
     '.github/workflows/release.yml':
         - 'actions/checkout@v7.0.1'
         - 'release-plz/action@v0.5.148'
     '.github/workflows/rust.yml':
         - 'actions/checkout@v7.0.1'
         - 'swatinem/rust-cache@v2.9.3'
-        - 'taiki-e/install-action@v2.90.11'
+        - 'taiki-e/install-action@v2.90.12'
 dependencies:
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'
@@ -49,9 +49,9 @@ dependencies:
         repo_id: 496012378
         uses:
             - 'actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f'
-    'astral-sh/setup-uv@v10.4.0':
-        ref: 'v10.4.0'
-        commit: 'sha1-1db35dd8eee11c5894872e0b383ae6c406cf738d'
+    'astral-sh/setup-uv@v10.4.2':
+        ref: 'v10.4.2'
+        commit: 'sha1-36300bab3f61b84e19f32b6bd26b7897f3c7e951'
         owner_id: 115962839
         repo_id: 846733598
     'autofix-ci/action@v1.3.4':
@@ -88,8 +88,8 @@ dependencies:
         commit: 'sha1-1919c4a95903d2c33e4a221102edca87309fc14b'
         owner_id: 43724913
         repo_id: 442947557
-    'taiki-e/install-action@v2.90.11':
-        ref: 'v2.90.11'
-        commit: 'sha1-073e1fd0bc889c9aee68dbaaa927cde1b5653a83'
+    'taiki-e/install-action@v2.90.12':
+        ref: 'v2.90.12'
+        commit: 'sha1-43dc658ea8a4fa76c68a84c0acd17c34169b6e2a'
         owner_id: 43724913
         repo_id: 442947557
