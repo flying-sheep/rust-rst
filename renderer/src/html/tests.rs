@@ -97,6 +97,14 @@ A |subst|.
 }
 
 #[test]
+fn undefined_substitution() {
+    check_renders_to(
+        "An |undefined| substitution.",
+        "<p>An <span class=\"problematic\">|undefined|</span> substitution.</p>",
+    );
+}
+
+#[test]
 fn not_substitution_literal() {
     check_renders_to(
         "\

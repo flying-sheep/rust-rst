@@ -454,12 +454,14 @@ impl HTMLRender for e::SubstitutionReference {
 }
 
 impl HTMLRender for e::Problematic {
-    fn render_html<W>(&self, _renderer: &mut HTMLRenderer<W>) -> Result<(), Error>
+    fn render_html<W>(&self, renderer: &mut HTMLRenderer<W>) -> Result<(), Error>
     where
         W: Write,
     {
-        // Broken inline markup leads to insertion of this in docutils
-        unimplemented!();
+        write!(renderer.stream, "<span class=\"problematic\">")?;
+        self.children().render_html(renderer)?;
+        write!(renderer.stream, "</span>")?;
+        Ok(())
     }
 }
 
