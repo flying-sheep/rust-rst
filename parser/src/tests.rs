@@ -464,6 +464,25 @@ The end
     };
 }
 
+#[test]
+fn code_directive_indentation() {
+    parses_to! {
+        parser: RstParser,
+        input: "\
+.. code:: python
+
+  print('x')
+",
+        rule: Rule::document,
+        tokens: [
+            code_directive(0, 31, [
+                source(10, 16),
+                literal_lines(20, 31, [ literal_line(20, 31) ]),
+            ]),
+        ]
+    };
+}
+
 #[allow(clippy::cognitive_complexity)]
 #[test]
 fn raw() {
