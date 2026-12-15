@@ -21,7 +21,7 @@ jobs:
       with:
         fetch-depth: 0
         filter: blob:none
-        token: ${{ secrets.RELEASE_PLZ_TOKEN }}
+        persist-credentials: false
     - run: rustup toolchain install stable --profile minimal --component clippy && rustup default stable
     - uses: taiki-e/install-action@v2.90.12
       with:
