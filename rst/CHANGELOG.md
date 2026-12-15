@@ -9,10 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.4.3](https://github.com/flying-sheep/rust-rst/compare/rst-v0.4.2...rst-v0.4.3) - 2026-12-15
 
+### Added
+
+- `--schema` option to output the document tree’s JSON schema ([#72](https://github.com/flying-sheep/rust-rst/pull/72))
+
+### Fixed
+
+- substitution references that start or end at a line break ([#81](https://github.com/flying-sheep/rust-rst/pull/81))
+- allow any indentation for directive content ([#80](https://github.com/flying-sheep/rust-rst/pull/80))
+- Render problematic nodes in HTML instead of panicking ([#79](https://github.com/flying-sheep/rust-rst/pull/79))
+
 ### Other
 
 - fix tests for forks ([#82](https://github.com/flying-sheep/rust-rst/pull/82))
-- Schema ([#72](https://github.com/flying-sheep/rust-rst/pull/72))
 
 ## [0.4.2](https://github.com/flying-sheep/rust-rst/compare/rst-v0.4.1...rst-v0.4.2) - 2025-04-13
 
