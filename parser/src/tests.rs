@@ -2,7 +2,6 @@ use pest::consumes_to;
 use pest::parses_to;
 
 use crate::pest_rst::{RstParser, Rule};
-
 #[test]
 fn plain() {
     parses_to! {
@@ -595,6 +594,8 @@ fn substitutions() {
         parser: RstParser,
         input: "\
 A |subst| in-line
+a |wrapped
+subst| too
 
 .. |subst| replace:: substitution
 .. |subst2| replace:: it can also
@@ -602,20 +603,23 @@ A |subst| in-line
 ",
         rule: Rule::document,
         tokens: [
-            paragraph(0, 17, [
+            paragraph(0, 40, [
                 str(0, 2),
                 substitution_name(3, 8),
-                str(9, 17),
+                str(9, 17), ws_newline(17, 18),
+                str(18, 20),
+                substitution_name(21, 34),
+                str(35, 39),
             ]),
-            substitution_def(19, 52, [
-                substitution_name(23, 28),
-                replace(30, 52, [ paragraph(40, 52, [str(40, 52)]) ]),
+            substitution_def(41, 74, [
+                substitution_name(45, 50),
+                replace(52, 74, [ paragraph(62, 74, [str(62, 74)]) ]),
             ]),
-            substitution_def(53, 101, [
-                substitution_name(57, 63),
-                replace(65, 101, [ paragraph(75, 101, [
-                    str(75, 86), ws_newline(86, 87),
-                    str(88, 100),
+            substitution_def(75, 123, [
+                substitution_name(79, 85),
+                replace(87, 123, [ paragraph(97, 123, [
+                    str(97, 108), ws_newline(108, 109),
+                    str(110, 122),
                 ]) ]),
             ]),
         ]
@@ -634,6 +638,30 @@ fn substitution_in_literal() {
                 literal(7, 13),
                 str(15, 24),
                 literal(26, 39),
+            ]),
+        ]
+    };
+}
+
+#[test]
+fn no_substitution_in_grid_table() {
+    parses_to! {
+        parser: RstParser,
+        input: "\
++---+
+| a |
++---+
+| b |
++---+
+",
+        rule: Rule::paragraph,
+        tokens: [
+            paragraph(0, 30, [
+                str(0, 5), ws_newline(5, 6),
+                str(6, 11), ws_newline(11, 12),
+                str(12, 17), ws_newline(17, 18),
+                str(18, 23), ws_newline(23, 24),
+                str(24, 29),
             ]),
         ]
     };

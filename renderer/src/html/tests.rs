@@ -88,11 +88,13 @@ Some http://url and a not_url_scheme:foo that is not supposed to be an url.
 fn substitution() {
     check_renders_to(
         "\
-A |subst|.
+A |subst|, and a |wrapped
+subst|.
 
 .. |subst| replace:: text substitution
+.. |wrapped subst| replace:: wrapped one
 ",
-        "<p>A text substitution.</p>",
+        "<p>A text substitution, and a wrapped one.</p>",
     );
 }
 
