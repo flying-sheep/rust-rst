@@ -49,7 +49,7 @@ fn convert_body_elem(pair: Pair<Rule>) -> Result<c::BodyElement, Error> {
         Rule::footnote => convert_footnote(pair)?.into(),
         Rule::substitution_def => convert_substitution_def(pair)?.into(),
         Rule::block_quote_directive => convert_block_quote_directive(pair)?.into(),
-        Rule::admonition_gen => convert_admonition_gen(pair),
+        Rule::admonition_gen => convert_admonition_gen(pair)?,
         Rule::image => convert_image::<e::Image>(pair)?.into(),
         Rule::bullet_list => convert_bullet_list(pair)?.into(),
         Rule::block_quote => convert_block_quote(pair)?.into(),
@@ -212,14 +212,17 @@ fn parse_scale(pair: &Pair<Rule>) -> Result<u8, Error> {
     })?)
 }
 
-fn convert_admonition_gen(pair: Pair<Rule>) -> document_tree::element_categories::BodyElement {
+fn convert_admonition_gen(pair: Pair<Rule>) -> Result<c::BodyElement, Error> {
     let mut iter = pair.into_inner();
     let typ = iter.next().unwrap().as_str();
-    // TODO: in reality it contains body elements.
     let children: Vec<c::BodyElement> = iter
-        .map(|p| e::Paragraph::with_children(vec![p.as_str().into()]).into())
-        .collect();
-    match typ {
+        .map(|p| match p.as_rule() {
+            // text on the directive line itself (`.. note:: text`)
+            Rule::line => Ok(convert_paragraph(p)?.into()),
+            _ => convert_body_elem(p),
+        })
+        .collect::<Result<_, _>>()?;
+    Ok(match typ {
         "attention" => e::Attention::with_children(children).into(),
         "hint" => e::Hint::with_children(children).into(),
         "note" => e::Note::with_children(children).into(),
@@ -230,7 +233,7 @@ fn convert_admonition_gen(pair: Pair<Rule>) -> document_tree::element_categories
         "tip" => e::Tip::with_children(children).into(),
         "warning" => e::Warning::with_children(children).into(),
         typ => panic!("Unknown admontion type {typ}!"),
-    }
+    })
 }
 
 fn convert_bullet_list(pair: Pair<Rule>) -> Result<e::BulletList, Error> {

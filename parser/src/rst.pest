@@ -103,7 +103,8 @@ replace = { ^"replace::" ~ " "* ~ paragraph }
 image_directive = _{ ".." ~ PUSH(" "+) ~ image ~ DROP }
 image           =  { ^"image::" ~ line ~ image_opt_block? }
 image_opt_block = _{ PEEK[..-1] ~ DROP ~ PUSH(" "+) ~ image_option ~ (PEEK[..] ~ image_option)* }
-image_option    =  { ":" ~ image_opt_name ~ ":" ~ line }
+image_option    =  { ":" ~ image_opt_name ~ ":" ~ " "* ~ image_opt_val ~ " "* ~ NEWLINE }
+image_opt_val   =  { (!(" "* ~ NEWLINE) ~ ANY)+ }
 image_opt_name  =  { common_opt_name | "alt" | "height" | "width" | "scale" | "align" | "target" }
 
 // Code block. A directive that allows adding a language to a literal block
@@ -128,7 +129,7 @@ raw_line          = { (!NEWLINE ~ ANY)+ ~ NEWLINE }
 // Admonition. A directive. The generic one has a title
 
 admonition         =  { ".." ~ PUSH(" "+) ~ ^"admonition::" ~ line  ~ blank_line* ~ admonition_content? ~ DROP }
-admonition_gen     =  { ".." ~ PUSH(" "+) ~  admonition_type ~ "::" ~ (blank_line | line) ~ blank_line* ~ admonition_content? ~ DROP }
+admonition_gen     =  { ".." ~ PUSH(" "+) ~  admonition_type ~ "::" ~ " "* ~ (blank_line | line) ~ blank_line* ~ admonition_content? ~ DROP }
 admonition_type    =  { ^"attention" | ^"caution" | ^"danger" | ^"error" | ^"hint" | ^"important" | ^"note" | ^"tip" | ^"warning" }
 admonition_content = _{ PEEK[..-1] ~ DROP ~ PUSH(" "+) ~ hanging_blocks } //TODO: merge with other directives?
 

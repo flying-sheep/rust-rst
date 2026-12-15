@@ -107,12 +107,17 @@ fn convert_skipped_section() {
 }
 
 #[test]
-fn test_convert_image_scale() {
-    let doctree = parse(".. image:: /path/to/img.jpg\n   :scale: 90%\n\n").unwrap();
+fn test_convert_image_options() {
+    let doctree = parse(
+        ".. image:: /path/to/img.jpg\n   :scale: 90%\n   :alt: some alt  \n   :align: left\n\n",
+    )
+    .unwrap();
     let lvl0 = doctree.children();
     assert_eq!(lvl0.len(), 1, "Should be a single image: {lvl0:?}");
     let be = ssubel_to_body_element(&lvl0[0]);
     let img = body_element_to_image(be);
     assert_eq!(img.extra().scale, Some(90));
+    assert_eq!(img.extra().alt.as_deref(), Some("some alt"));
+    assert_eq!(img.extra().align, Some("left".parse().unwrap()));
     assert_eq!(img.extra().uri, "/path/to/img.jpg".parse().unwrap());
 }

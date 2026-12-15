@@ -209,7 +209,7 @@ fn admonitions() {
             ]),
             admonition_gen(73, 100, [
                 admonition_type(76, 82),
-                line(84, 100, [ str(84, 99) ]),
+                line(85, 100, [ str(85, 99) ]),
             ]),
         ]
     };
@@ -656,7 +656,7 @@ fn substitution_image() {
                     line(18, 29, [ str(18, 28) ]),
                     image_option(32, 50, [
                         image_opt_name(33, 39),
-                        line(40, 50, [ str(40, 49) ]),
+                        image_opt_val(41, 49),
                     ]),
                 ]),
             ]),
@@ -682,11 +682,11 @@ fn substitution_image_with_alt() {
                     line(18, 29, [ str(18, 28) ]),
                     image_option(32, 46, [
                         image_opt_name(33, 36),
-                        line(37, 46, [ str(37, 45) ]),
+                        image_opt_val(38, 45),
                     ]),
                     image_option(49, 67, [
                         image_opt_name(50, 56),
-                        line(57, 67, [ str(57, 66) ]),
+                        image_opt_val(58, 66),
                     ]),
                 ]),
             ]),
