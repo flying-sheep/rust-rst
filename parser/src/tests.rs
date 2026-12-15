@@ -620,6 +620,30 @@ fn substitution_in_literal() {
     };
 }
 
+#[test]
+fn no_substitution_in_grid_table() {
+    parses_to! {
+        parser: RstParser,
+        input: "\
++---+
+| a |
++---+
+| b |
++---+
+",
+        rule: Rule::paragraph,
+        tokens: [
+            paragraph(0, 30, [
+                str(0, 5), ws_newline(5, 6),
+                str(6, 11), ws_newline(11, 12),
+                str(12, 17), ws_newline(17, 18),
+                str(18, 23), ws_newline(23, 24),
+                str(24, 29),
+            ]),
+        ]
+    };
+}
+
 #[allow(clippy::cognitive_complexity)]
 #[test]
 fn substitution_image() {

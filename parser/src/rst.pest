@@ -41,7 +41,7 @@ hanging_block = _{
 
 // Substitution definition. A block type
 substitution_def  =  { ".." ~ PUSH(" "+) ~ "|" ~ substitution_name ~ "|" ~ " "+ ~ inline_dirblock ~ DROP }
-substitution_name =  { !" " ~ (!(" "|"|") ~ ANY)+ ~ (" "+ ~ (!(" "|"|") ~ ANY)+)* }
+substitution_name =  { !" " ~ (!(" "|"|"|NEWLINE) ~ ANY)+ ~ ((" "* ~ NEWLINE ~ " "* | " "+) ~ (!(" "|"|"|NEWLINE) ~ ANY)+)* }
 inline_dirblock   = _{ replace | image }  // TODO: implement others
 
 // Target. A block type
