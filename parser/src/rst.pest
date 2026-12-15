@@ -55,7 +55,7 @@ link_target    =  { nonspacechar+ }
 // Footnote. A block type. https://docutils.sourceforge.io/docs/ref/rst/restructuredtext.html#footnotes
 footnote       =  { ".." ~ PUSH(" "+) ~ "[" ~ footnote_label ~ "]" ~ " "+ ~ line ~ blank_line* ~ footnote_body? ~ DROP }
 footnote_label =  { "#" ~ (!("]"|NEWLINE) ~ ANY)* | "*" | ASCII_DIGIT+ }
-footnote_body  = _{ PEEK[..-1] ~ PUSH("  " ~ POP) ~ hanging_blocks }
+footnote_body  = _{ PEEK[..-1] ~ DROP ~ PUSH(" "+) ~ hanging_blocks }
 
 // Title. A block type
 title = { title_double | title_single }
@@ -102,15 +102,16 @@ replace = { ^"replace::" ~ " "* ~ paragraph }
 
 image_directive = _{ ".." ~ PUSH(" "+) ~ image ~ DROP }
 image           =  { ^"image::" ~ line ~ image_opt_block? }
-image_opt_block = _{ PEEK[..-1] ~ PUSH("  " ~ POP) ~ image_option ~ (PEEK[..] ~ image_option)* }
-image_option    =  { ":" ~ image_opt_name ~ ":" ~ line }
+image_opt_block = _{ PEEK[..-1] ~ DROP ~ PUSH(" "+) ~ image_option ~ (PEEK[..] ~ image_option)* }
+image_option    =  { ":" ~ image_opt_name ~ ":" ~ " "* ~ image_opt_val ~ " "* ~ NEWLINE }
+image_opt_val   =  { (!(" "* ~ NEWLINE) ~ ANY)+ }
 image_opt_name  =  { common_opt_name | "alt" | "height" | "width" | "scale" | "align" | "target" }
 
 // Code block. A directive that allows adding a language to a literal block
 
 code_directive = {
     ".." ~ PUSH(" "+) ~ "code" ~ "-block"? ~ "::" ~ (" "+ ~ source)? ~ NEWLINE ~
-    blank_line+ ~ PEEK[..-1] ~ PUSH("  " ~ POP) ~ literal_lines ~ DROP
+    blank_line+ ~ PEEK[..-1] ~ DROP ~ PUSH(" "+) ~ literal_lines ~ DROP
 }
 source = { (!NEWLINE ~ ANY)+ }
 
@@ -118,7 +119,7 @@ source = { (!NEWLINE ~ ANY)+ }
 
 raw_directive = {
     ".." ~ PUSH(" "+) ~ "raw::" ~ " "+ ~ raw_output_format ~ NEWLINE ~
-    blank_line+ ~ PEEK[..-1] ~ PUSH("  " ~ POP) ~ raw_block ~ DROP
+    blank_line+ ~ PEEK[..-1] ~ DROP ~ PUSH(" "+) ~ raw_block ~ DROP
 }
 raw_output_format = { (!NEWLINE ~ ANY)+ }
 raw_block         = { raw_line ~ (raw_line_blank* ~ PEEK[..] ~ raw_line)* }
@@ -128,15 +129,15 @@ raw_line          = { (!NEWLINE ~ ANY)+ ~ NEWLINE }
 // Admonition. A directive. The generic one has a title
 
 admonition         =  { ".." ~ PUSH(" "+) ~ ^"admonition::" ~ line  ~ blank_line* ~ admonition_content? ~ DROP }
-admonition_gen     =  { ".." ~ PUSH(" "+) ~  admonition_type ~ "::" ~ (blank_line | line) ~ blank_line* ~ admonition_content? ~ DROP }
+admonition_gen     =  { ".." ~ PUSH(" "+) ~  admonition_type ~ "::" ~ " "* ~ (blank_line | line) ~ blank_line* ~ admonition_content? ~ DROP }
 admonition_type    =  { ^"attention" | ^"caution" | ^"danger" | ^"error" | ^"hint" | ^"important" | ^"note" | ^"tip" | ^"warning" }
-admonition_content = _{ PEEK[..-1] ~ PUSH("  " ~ POP) ~ hanging_blocks } //TODO: merge with other directives?
+admonition_content = _{ PEEK[..-1] ~ DROP ~ PUSH(" "+) ~ hanging_blocks } //TODO: merge with other directives?
 
 // Block quote directives. The generic one is defined by simply indenting a block
 
 block_quote_directive =  {
     ".." ~ PUSH(" "+) ~  block_quote_type ~ "::" ~ (blank_line | line) ~ blank_line* ~
-    PEEK[..-1] ~ PUSH("  " ~ POP) ~ block_quote_content ~ DROP
+    PEEK[..-1] ~ DROP ~ PUSH(" "+) ~ block_quote_content ~ DROP
 }
 block_quote_type =  { ^"epigraph" | ^"highlights" | ^"pull-quote" }
 
@@ -148,7 +149,7 @@ block_comment = {
         (" "* ~ NEWLINE)+ ~ PUSH(" "+) ~ comment_hanging ~ DROP
         // or with title
     |   PUSH(" "+) ~ comment_line ~
-        (comment_line_blank* ~ PEEK[..-1] ~ PUSH("  " ~ POP) ~ comment_hanging)? ~
+        (comment_line_blank* ~ PEEK[..-1] ~ DROP ~ PUSH(" "+) ~ comment_hanging)? ~
         DROP
         // or empty
     |   " "* ~ NEWLINE

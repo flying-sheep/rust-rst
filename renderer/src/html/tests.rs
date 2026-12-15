@@ -331,6 +331,31 @@ fn bullet_list() {
     );
 }
 
+#[test]
+fn admonition_nested() {
+    check_renders_to(
+        "\
+.. note:: *outer*
+
+    .. warning::
+
+     inner, 1-space relative indent
+
+    outer para
+
+after
+",
+        "\
+<aside>
+<p><em>outer</em></p>
+<aside><p>inner, 1-space relative indent</p></aside>
+<p>outer para</p>
+</aside>
+<p>after</p>\
+",
+    );
+}
+
 /*
 #[test]
 fn test_table() {
