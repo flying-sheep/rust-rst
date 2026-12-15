@@ -14,6 +14,8 @@ workflows:
         - 'actions/upload-pages-artifact@v5.0.0'
         - 'swatinem/rust-cache@v2.9.3'
         - 'taiki-e/install-action@v2.90.12'
+    '.github/workflows/pr-title.yml':
+        - 'amannn/action-semantic-pull-request@v6.1.4'
     '.github/workflows/release.yml':
         - 'actions/checkout@v7.0.1'
         - 'release-plz/action@v0.5.148'
@@ -49,6 +51,11 @@ dependencies:
         repo_id: 496012378
         uses:
             - 'actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f'
+    'amannn/action-semantic-pull-request@v6.1.4':
+        ref: 'v6.1.4'
+        commit: 'sha1-66e72920af32222769c386d81f89656ebcb6d6d5'
+        owner_id: 4038316
+        repo_id: 220418983
     'astral-sh/setup-uv@v10.4.2':
         ref: 'v10.4.2'
         commit: 'sha1-36300bab3f61b84e19f32b6bd26b7897f3c7e951'
