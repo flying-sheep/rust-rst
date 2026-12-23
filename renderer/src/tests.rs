@@ -13,6 +13,7 @@ fn test_render_xml() {
     render_xml(&Document::default(), &mut s, true).unwrap();
     assert_eq!(std::str::from_utf8(&s).unwrap(), format!("{XML_DECL}{exp}"));
 
+    s.clear();
     render_xml(&Document::default(), &mut s, false).unwrap();
     assert_eq!(std::str::from_utf8(&s).unwrap(), exp);
 }
