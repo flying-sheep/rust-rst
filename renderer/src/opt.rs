@@ -13,6 +13,7 @@ pub struct RenderOptions {
 }
 
 impl RenderOptionsBuilder {
+    #[expect(clippy::missing_panics_doc)]
     pub fn build(&mut self) -> RenderOptions {
         self.fallible_build()
             .expect("All required fields set at initialization")
