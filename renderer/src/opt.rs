@@ -1,5 +1,6 @@
 use derive_builder::Builder;
 
+/// Render options for the `render_*` functions.
 #[derive(Builder, Debug, Default, PartialEq, Eq, Hash, Clone)]
 #[builder(derive(Debug, PartialEq, Eq, Hash))]
 #[builder(build_fn(private, name = "fallible_build"))]
@@ -15,10 +16,11 @@ let opts = RenderOptionsBuilder::default()
     .build();
 ```")]
 pub struct RenderOptions {
-    // The initial header level
+    /// The initial header level.
+    /// Currently only respected for HTML output using [`render_html`](crate::render_html).
     #[builder(default = 0)]
     pub initial_header_level: u8,
-    /// Produce a standalone document
+    /// Produce a standalone document.
     #[builder(default = true)]
     pub standalone: bool,
 }
