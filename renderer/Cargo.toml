@@ -22,3 +22,6 @@ schemars = "1.0.0-alpha.17"
 rst_parser = { path = '../parser' }
 
 pretty_assertions = '1.4.1'
+
+[lints]
+workspace = true

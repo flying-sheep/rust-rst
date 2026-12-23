@@ -8,7 +8,7 @@ pub trait PairExt<R>
 where
     R: pest::RuleType,
 {
-    fn parse<T, E>(&self) -> Result<T, Error<R>>
+    fn parse<T, E>(&self) -> Result<T, Box<Error<R>>>
     where
         T: FromStr<Err = E>,
         E: ToString;
@@ -18,14 +18,14 @@ impl<R> PairExt<R> for Pair<'_, R>
 where
     R: pest::RuleType,
 {
-    fn parse<T, E>(&self) -> Result<T, Error<R>>
+    fn parse<T, E>(&self) -> Result<T, Box<Error<R>>>
     where
         T: FromStr<Err = E>,
         E: ToString,
     {
         self.as_str()
             .parse()
-            .map_err(|e| to_parse_error(self.as_span(), &e))
+            .map_err(|e| Box::new(to_parse_error(self.as_span(), &e)))
     }
 }
 
