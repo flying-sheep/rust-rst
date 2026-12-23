@@ -1,4 +1,4 @@
-use anyhow::Result;
+use anyhow::{Context as _, Result, bail};
 use schemars::JsonSchema;
 use serde_derive::Serialize;
 use std::path::PathBuf;
@@ -364,8 +364,6 @@ pub trait LabelledFootnote {
 
 impl LabelledFootnote for Footnote {
     fn get_label(&self) -> Result<&str> {
-        use anyhow::{Context, bail};
-
         let SubFootnote::Label(e) = self
             .children()
             .first()
@@ -386,8 +384,6 @@ impl LabelledFootnote for Footnote {
 
 impl LabelledFootnote for FootnoteReference {
     fn get_label(&self) -> Result<&str> {
-        use anyhow::{Context, bail};
-
         match self
             .children()
             .first()
