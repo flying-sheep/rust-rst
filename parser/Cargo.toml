@@ -1,6 +1,6 @@
 [package]
 name = 'rst_parser'
-version = "0.5.0"
+version = "0.5.1"
 authors = ['Philipp A. <flying-sheep@web.de>']
 edition = '2024'
 description = 'a reStructuredText parser'
@@ -11,7 +11,7 @@ documentation = 'https://docs.rs/rst_parser'
 repository = 'https://github.com/flying-sheep/rust-rst'
 
 [dependencies]
-document_tree = { path = '../document_tree', version = "0.5.0" }
+document_tree = { path = '../document_tree', version = "0.5.1" }
 
 anyhow = '1.0.86'
 pest = '2.1.2'

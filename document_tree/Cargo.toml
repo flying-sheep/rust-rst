@@ -1,6 +1,6 @@
 [package]
 name = 'document_tree'
-version = "0.5.0"
+version = "0.5.1"
 authors = ['Philipp A. <flying-sheep@web.de>']
 edition = '2024'
 description = 'reStructuredText’s DocumentTree representation'
