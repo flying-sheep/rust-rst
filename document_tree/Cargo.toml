@@ -11,13 +11,13 @@ documentation = 'https://docs.rs/document_tree'
 repository = 'https://github.com/flying-sheep/rust-rst'
 
 [dependencies]
-anyhow = '1.0.86'
-regex = '1.5.5'
-url = '2.1.0'
-serde = '1.0.104'
-serde_derive = '1.0.104'
-linearize = { version = "0.1.4", features = ["derive"] }
-schemars = "1.0.0"
+anyhow = '1.0.105'
+regex = '1.13.2'
+url = '2.5.9'
+serde = '1.0.230'
+serde_derive = '1.0.230'
+linearize = { version = "0.1.8", features = ["derive"] }
+schemars = "1.2.3"
 
 [lints]
 workspace = true
