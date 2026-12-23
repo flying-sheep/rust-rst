@@ -57,6 +57,7 @@ fn convert_body_elem(pair: Pair<Rule>) -> Result<c::BodyElement, Error> {
         Rule::code_directive => convert_code_directive(pair).into(),
         Rule::raw_directive => convert_raw_directive(pair).into(),
         Rule::block_comment => convert_comment(pair).into(),
+        Rule::title => bail!("Unexpected section title when parsing non-toplevel body element"),
         rule => unimplemented!("unhandled rule {:?}", rule),
     })
 }
