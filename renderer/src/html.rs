@@ -8,18 +8,24 @@ use std::io::Write;
 use anyhow::Result;
 
 // use crate::url::Url;
+use crate::opt::RenderOptions;
 use document_tree::{Document, HasChildren};
 
 /// Render document as HTML
 ///
 /// # Errors
 /// Returns error if serialization fails
-pub fn render_html<W>(document: &Document, stream: W, standalone: bool) -> Result<()>
+pub fn render_html<W, O>(document: &Document, stream: W, opts: O) -> Result<()>
 where
     W: Write,
+    O: Into<RenderOptions>,
 {
-    let mut renderer = HTMLRenderer { stream, level: 0 };
-    if standalone {
+    let opts: RenderOptions = opts.into();
+    let mut renderer = HTMLRenderer {
+        stream,
+        level: opts.initial_header_level,
+    };
+    if opts.standalone {
         document.render_html(&mut renderer)
     } else {
         document.children().render_html(&mut renderer)

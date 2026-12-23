@@ -1,4 +1,7 @@
 mod html;
+mod opt;
+#[cfg(test)]
+mod tests;
 
 use std::io::Write;
 
@@ -6,16 +9,19 @@ use anyhow::{Result, anyhow};
 use document_tree::Document;
 
 pub use crate::html::render_html;
+pub use opt::{RenderOptions, RenderOptionsBuilder};
 pub use schemars::generate::SchemaSettings;
 
 /// Render a document tree as JSON.
 ///
 /// # Errors
 /// Returns an error if serialization fails.
-pub fn render_json<W>(document: &Document, stream: W) -> Result<()>
+pub fn render_json<W, O>(document: &Document, stream: W, opts: O) -> Result<()>
 where
     W: Write,
+    O: Into<RenderOptions>,
 {
+    let _: RenderOptions = opts.into();
     serde_json::to_writer(stream, &document)?;
     Ok(())
 }
@@ -40,11 +46,15 @@ where
 ///
 /// # Errors
 /// Returns an error if serialization fails.
-pub fn render_xml<W>(document: &Document, stream: W) -> Result<()>
+pub fn render_xml<W, O>(document: &Document, stream: W, opts: O) -> Result<()>
 where
     W: Write,
+    O: Into<RenderOptions>,
 {
-    serde_xml_rs::to_writer(stream, &document)
+    let opts: RenderOptions = opts.into();
+    serde_xml_rs::SerdeXml::new()
+        .emitter(xml::writer::EmitterConfig::new().write_document_declaration(opts.standalone))
+        .to_writer(stream, &document)
         .map_err(|e| anyhow!("Failed to serialize XML: {e}"))?;
     Ok(())
 }

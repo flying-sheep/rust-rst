@@ -67,8 +67,8 @@ fn main() -> Result<()> {
     let content = preprocess_content(args.file.as_deref())?;
     let document = parse(&content)?;
     match args.format {
-        Format::Json => render_json(&document, stdout)?,
-        Format::Xml => render_xml(&document, stdout)?,
+        Format::Json => render_json(&document, stdout, true)?,
+        Format::Xml => render_xml(&document, stdout, true)?,
         Format::Html => render_html(&document, stdout, true)?,
     }
     Ok(())
