@@ -1,5 +1,5 @@
 mod html;
-pub mod opt;
+mod opt;
 #[cfg(test)]
 mod tests;
 
@@ -9,7 +9,7 @@ use anyhow::{Result, anyhow};
 use document_tree::Document;
 
 pub use crate::html::render_html;
-use opt::RenderOptions;
+pub use opt::{RenderOptions, RenderOptionsBuilder};
 pub use schemars::generate::SchemaSettings;
 
 /// Render a document tree as JSON.

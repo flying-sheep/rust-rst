@@ -3,6 +3,17 @@ use derive_builder::Builder;
 #[derive(Builder, Debug, Default, PartialEq, Eq, Hash, Clone)]
 #[builder(derive(Debug, PartialEq, Eq, Hash))]
 #[builder(build_fn(private, name = "fallible_build"))]
+#[builder_struct_attr(doc = r"Builder for [`RenderOptions`].
+
+# Examples
+
+```
+use rst_renderer::RenderOptionsBuilder;
+
+let opts = RenderOptionsBuilder::default()
+    .standalone(true)
+    .build();
+```")]
 pub struct RenderOptions {
     // The initial header level
     #[builder(default = 0)]
