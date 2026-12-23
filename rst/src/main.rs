@@ -1,5 +1,4 @@
-#![warn(clippy::pedantic)]
-
+use anyhow::Result;
 use clap::Parser;
 
 use rst_parser::parse;
@@ -44,7 +43,7 @@ struct Cli {
     schema: Option<SchemaVersion>,
 }
 
-fn main() -> Result<(), anyhow::Error> {
+fn main() -> Result<()> {
     let args = Cli::parse();
 
     let level_filter = args
