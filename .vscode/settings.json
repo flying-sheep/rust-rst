@@ -1,6 +1,6 @@
 {
     "explorer.sortOrder": "mixed",
-    "restructuredtext.confPath": "",
+    "cSpell.ignorePaths": ["**/*.pest"],
     "rust-analyzer.check.features": "all",
     "rust-analyzer.check.command": "clippy",
     "rust-analyzer.cargo.features": "all",
@@ -10,6 +10,6 @@
         "editor.codeActionsOnSave": {
             "source.fixAll": "always",
             "source.organizeImports": "always",
-        }
-    }
+        },
+    },
 }

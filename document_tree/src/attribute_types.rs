@@ -1,12 +1,14 @@
 use std::str::FromStr;
 
-use anyhow::{bail, format_err, Error};
+use anyhow::{Error, bail, format_err};
+use linearize::Linearize;
 use regex::Regex;
+use schemars::JsonSchema;
 use serde_derive::Serialize;
 
 use crate::url::Url;
 
-#[derive(Debug, PartialEq, Eq, Hash, Serialize, Clone)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, JsonSchema)]
 pub enum EnumeratedListType {
     Arabic,
     LowerAlpha,
@@ -15,7 +17,25 @@ pub enum EnumeratedListType {
     UpperRoman,
 }
 
-#[derive(Default, Debug, PartialEq, Eq, Hash, Serialize, Clone)]
+#[derive(Clone, Copy, Linearize, Debug, PartialEq, Eq, Hash, Serialize, JsonSchema)]
+pub enum FootnoteType {
+    Number,
+    Symbol,
+}
+
+impl TryFrom<char> for FootnoteType {
+    type Error = ();
+
+    fn try_from(c: char) -> Result<Self, Self::Error> {
+        match c {
+            '#' => Ok(FootnoteType::Number),
+            '*' => Ok(FootnoteType::Symbol),
+            _ => Err(()),
+        }
+    }
+}
+
+#[derive(Clone, Copy, Default, Debug, PartialEq, Eq, Hash, Serialize, JsonSchema)]
 pub enum FixedSpace {
     Default,
     // yes, default really is not “Default”
@@ -23,13 +43,13 @@ pub enum FixedSpace {
     Preserve,
 }
 
-#[derive(Debug, PartialEq, Eq, Hash, Serialize, Clone)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, JsonSchema)]
 pub enum AlignH {
     Left,
     Center,
     Right,
 }
-#[derive(Debug, PartialEq, Eq, Hash, Serialize, Clone)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, JsonSchema)]
 pub enum AlignHV {
     Top,
     Middle,
@@ -38,14 +58,14 @@ pub enum AlignHV {
     Center,
     Right,
 }
-#[derive(Debug, PartialEq, Eq, Hash, Serialize, Clone)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, JsonSchema)]
 pub enum AlignV {
     Top,
     Middle,
     Bottom,
 }
 
-#[derive(Debug, PartialEq, Eq, Hash, Serialize, Clone)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, JsonSchema)]
 pub enum TableAlignH {
     Left,
     Right,
@@ -53,7 +73,7 @@ pub enum TableAlignH {
     Justify,
     Char,
 }
-#[derive(Debug, PartialEq, Eq, Hash, Serialize, Clone)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, JsonSchema)]
 pub enum TableBorder {
     Top,
     Bottom,
@@ -63,21 +83,23 @@ pub enum TableBorder {
     None,
 }
 
-#[derive(Debug, PartialEq, Eq, Hash, Serialize, Clone)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, JsonSchema)]
 pub struct ID(pub String);
-#[derive(Debug, PartialEq, Eq, Hash, Serialize, Clone)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, JsonSchema)]
 pub struct NameToken(pub String);
 
 // The table DTD has the cols attribute of tgroup as required, but having
 // TableGroupCols not implement Default would leave no possible implementation
 // for TableGroup::with_children.
-#[derive(Default, Debug, PartialEq, Eq, Hash, Serialize, Clone)]
+#[derive(Clone, Default, Debug, PartialEq, Eq, Hash, Serialize, JsonSchema)]
 pub struct TableGroupCols(pub usize);
 
 // no eq for f64
-#[derive(Debug, PartialEq, Serialize, Clone)]
+#[derive(Clone, Debug, PartialEq, Serialize, JsonSchema)]
+#[serde(tag = "unit", content = "value")]
+#[schemars(_unstable_ref_variants)]
 pub enum Measure {
-    // http://docutils.sourceforge.net/docs/ref/rst/restructuredtext.html#length-units
+    // https://docutils.sourceforge.net/docs/ref/rst/restructuredtext.html#length-units
     Em(f64),
     Ex(f64),
     Mm(f64),
@@ -91,15 +113,15 @@ pub enum Measure {
 impl FromStr for AlignHV {
     type Err = Error;
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        use self::AlignHV::*;
+        use self::AlignHV as A;
         Ok(match s {
-            "top" => Top,
-            "middle" => Middle,
-            "bottom" => Bottom,
-            "left" => Left,
-            "center" => Center,
-            "right" => Right,
-            s => bail!("Invalid Alignment {}", s),
+            "top" => A::Top,
+            "middle" => A::Middle,
+            "bottom" => A::Bottom,
+            "left" => A::Left,
+            "center" => A::Center,
+            "right" => A::Right,
+            s => bail!("Invalid Alignment {s}"),
         })
     }
 }
@@ -119,7 +141,7 @@ impl From<&str> for NameToken {
 impl FromStr for Measure {
     type Err = Error;
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        use self::Measure::*;
+        use self::Measure as M;
         let re =
             Regex::new(r"(?P<float>\d+\.\d*|\.?\d+)\s*(?P<unit>em|ex|mm|cm|in|px|pt|pc)").unwrap();
         let caps: regex::Captures = re
@@ -127,14 +149,14 @@ impl FromStr for Measure {
             .ok_or_else(|| format_err!("Invalid measure"))?;
         let value: f64 = caps["float"].parse()?;
         Ok(match &caps["unit"] {
-            "em" => Em(value),
-            "ex" => Ex(value),
-            "mm" => Mm(value),
-            "cm" => Cm(value),
-            "in" => In(value),
-            "px" => Px(value),
-            "pt" => Pt(value),
-            "pc" => Pc(value),
+            "em" => M::Em(value),
+            "ex" => M::Ex(value),
+            "mm" => M::Mm(value),
+            "cm" => M::Cm(value),
+            "in" => M::In(value),
+            "px" => M::Px(value),
+            "pt" => M::Pt(value),
+            "pc" => M::Pc(value),
             _ => unreachable!(),
         })
     }

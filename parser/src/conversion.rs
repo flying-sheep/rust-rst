@@ -3,19 +3,19 @@ mod inline;
 #[cfg(test)]
 mod tests;
 
-use anyhow::Error;
+use anyhow::Result;
 use pest::iterators::Pairs;
 
 use document_tree::{
-    attribute_types as at, element_categories as c, elements as e, Element, HasChildren,
+    Element, HasChildren, attribute_types as at, element_categories as c, elements as e,
 };
 
 use crate::pest_rst::Rule;
 
 fn ssubel_to_section_unchecked_mut(ssubel: &mut c::StructuralSubElement) -> &mut e::Section {
     match ssubel {
-        c::StructuralSubElement::SubStructure(ref mut b) => match **b {
-            c::SubStructure::Section(ref mut s) => s,
+        c::StructuralSubElement::SubStructure(b) => match b.as_mut() {
+            c::SubStructure::Section(s) => s,
             _ => unreachable!(),
         },
         _ => unreachable!(),
@@ -27,16 +27,14 @@ fn get_level<'tl>(
     section_idxs: &[Option<usize>],
 ) -> &'tl mut Vec<c::StructuralSubElement> {
     let mut level = toplevel;
-    for maybe_i in section_idxs {
-        if let Some(i) = *maybe_i {
-            level = ssubel_to_section_unchecked_mut(&mut level[i]).children_mut();
-        }
+    for i in section_idxs.iter().flatten().copied() {
+        level = ssubel_to_section_unchecked_mut(&mut level[i]).children_mut();
     }
     level
 }
 
-pub fn convert_document(pairs: Pairs<Rule>) -> Result<e::Document, Error> {
-    use self::block::TitleOrSsubel::*;
+pub fn convert_document(pairs: Pairs<Rule>) -> Result<e::Document> {
+    use self::block::TitleOrSsubel::{Ssubel, Title};
 
     let mut toplevel: Vec<c::StructuralSubElement> = vec![];
     // The kinds of section titles encountered.
@@ -60,7 +58,7 @@ pub fn convert_document(pairs: Pairs<Rule>) -> Result<e::Document, Error> {
                             // If idx > len: Add None for skipped levels
                             // TODO: test skipped levels
                             while section_idxs.len() < idx {
-                                section_idxs.push(None)
+                                section_idxs.push(None);
                             }
                         }
                         None => kinds.push(kind),
@@ -72,7 +70,7 @@ pub fn convert_document(pairs: Pairs<Rule>) -> Result<e::Document, Error> {
                         .next()
                         .map(|at::NameToken(name)| at::ID(name.to_owned()));
                     let mut section = e::Section::with_children(vec![title.into()]);
-                    section.ids_mut().extend(slug.into_iter());
+                    section.ids_mut().extend(slug);
                     super_level.push(section.into());
                     section_idxs.push(Some(super_level.len() - 1));
                 }

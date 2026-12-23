@@ -1,7 +1,10 @@
+use anyhow::{Context as _, Result, bail};
+use schemars::JsonSchema;
 use serde_derive::Serialize;
 use std::path::PathBuf;
 
-use crate::attribute_types::{CanBeEmpty, NameToken, ID};
+use crate::attribute_types::{CanBeEmpty, ID, NameToken};
+#[allow(clippy::wildcard_imports)]
 use crate::element_categories::*;
 use crate::extra_attributes::{self, ExtraAttributes};
 
@@ -25,15 +28,15 @@ pub trait Element {
     fn classes_mut(&mut self) -> &mut Vec<String>;
 }
 
-#[derive(Debug, Default, PartialEq, Serialize, Clone)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, JsonSchema)]
 pub struct CommonAttributes {
-    #[serde(skip_serializing_if = "CanBeEmpty::is_empty")]
+    #[serde(default, skip_serializing_if = "CanBeEmpty::is_empty")]
     ids: Vec<ID>,
-    #[serde(skip_serializing_if = "CanBeEmpty::is_empty")]
+    #[serde(default, skip_serializing_if = "CanBeEmpty::is_empty")]
     names: Vec<NameToken>,
-    #[serde(skip_serializing_if = "CanBeEmpty::is_empty")]
+    #[serde(default, skip_serializing_if = "CanBeEmpty::is_empty")]
     source: Option<PathBuf>,
-    #[serde(skip_serializing_if = "CanBeEmpty::is_empty")]
+    #[serde(default, skip_serializing_if = "CanBeEmpty::is_empty")]
     classes: Vec<String>,
     //TODO: dupnames
 }
@@ -127,11 +130,12 @@ macro_rules! impl_new {(
     ),* $(,)* }
 ) => (
     $(#[$attr])*
-    #[derive(Debug,PartialEq,Serialize,Clone)]
+    #[derive(Clone, Debug, PartialEq, Serialize, JsonSchema)]
     pub struct $name { $(
         $(#[$fattr])* $field: $typ,
     )* }
     impl $name {
+        #[must_use]
         pub fn new( $( $field: $typ, )* ) -> $name { $name { $( $field, )* } }
     }
 )}
@@ -179,6 +183,7 @@ macro_rules! impl_elem {
             pub struct $name {
                 #[serde(flatten)]
                 common: CommonAttributes,
+                #[serde(default, skip_serializing_if = "CanBeEmpty::is_empty")]
                 children: Vec<$childtype>,
             }
         );
@@ -193,6 +198,7 @@ macro_rules! impl_elem {
                 common: CommonAttributes,
                 #[serde(flatten)]
                 extra: extra_attributes::$name,
+                #[serde(default, skip_serializing_if = "CanBeEmpty::is_empty")]
                 children: Vec<$childtype>,
             }
         );
@@ -206,7 +212,7 @@ macro_rules! impl_elems { ( $( ($($args:tt)*) )* ) => (
     $( impl_elem!($($args)*); )*
 )}
 
-#[derive(Default, Debug, Serialize)]
+#[derive(Default, Debug, Serialize, JsonSchema)]
 pub struct Document {
     children: Vec<StructuralSubElement>,
 }
@@ -345,5 +351,46 @@ impl_elems!(
 impl<'a> From<&'a str> for TextOrInlineElement {
     fn from(s: &'a str) -> Self {
         s.to_owned().into()
+    }
+}
+
+pub trait LabelledFootnote {
+    /// Get the footnote’s/footnote reference’s label node, if available
+    ///
+    /// # Errors
+    /// Returns an error if the footnote has no label
+    fn get_label(&self) -> Result<&str>;
+}
+
+impl LabelledFootnote for Footnote {
+    fn get_label(&self) -> Result<&str> {
+        let SubFootnote::Label(e) = self
+            .children()
+            .first()
+            .context("Footnote has no children")?
+        else {
+            bail!("Non-auto footnote has no label");
+        };
+        match e
+            .children()
+            .first()
+            .context("Footnote label has no child")?
+        {
+            TextOrInlineElement::String(s) => Ok(s.as_ref()),
+            _ => bail!("Footnote label is not a string"),
+        }
+    }
+}
+
+impl LabelledFootnote for FootnoteReference {
+    fn get_label(&self) -> Result<&str> {
+        match self
+            .children()
+            .first()
+            .context("Footnote reference has no child")?
+        {
+            TextOrInlineElement::String(s) => Ok(s.as_ref()),
+            _ => bail!("Footnote reference is not a string"),
+        }
     }
 }

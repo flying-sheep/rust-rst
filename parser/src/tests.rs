@@ -2,7 +2,6 @@ use pest::consumes_to;
 use pest::parses_to;
 
 use crate::pest_rst::{RstParser, Rule};
-
 #[test]
 fn plain() {
     parses_to! {
@@ -43,6 +42,8 @@ fn emph() {
         ]
     };
 }
+
+// TODO: escaped chars
 
 #[test]
 fn title() {
@@ -105,6 +106,71 @@ fn two_targets() {
 }
 
 #[test]
+fn footnote() {
+    parses_to! {
+        parser: RstParser,
+        input: ".. [#] A\n",
+        rule: Rule::footnote,
+        tokens: [
+            footnote(0, 9, [
+                footnote_label(4, 5),
+                line(7, 9, [ str(7, 8) ]),
+            ]),
+        ]
+    };
+}
+
+#[test]
+fn footnotes() {
+    parses_to! {
+        parser: RstParser,
+        input: "\
+.. [#] A
+.. [#b] B
+   More
+
+.. [32] C
+",
+        rule: Rule::document,
+        tokens: [
+            footnote(0, 9, [
+                footnote_label(4, 5),
+                line(7, 9, [ str(7, 8) ]),
+            ]),
+            footnote(9, 28, [
+                footnote_label(13, 15),
+                line(17, 19, [ str(17, 18) ]),
+                paragraph(22, 26, [ str(22, 26) ]),
+            ]),
+            footnote(28, 38, [
+                footnote_label(32, 34),
+                line(36, 38, [ str(36, 37) ]),
+            ]),
+        ]
+    };
+}
+
+#[test]
+fn footnote_refs() {
+    parses_to! {
+        parser: RstParser,
+        input: "A-[#one]_ and [#]_ and [*]_.",
+        rule: Rule::document,
+        tokens: [
+            paragraph(0, 28, [
+                str(0, 2),
+                footnote_reference(2, 9, [ footnote_label(3, 7) ]),
+                str(9, 14),
+                footnote_reference(14, 18, [ footnote_label(15, 16) ]),
+                str(18, 23),
+                footnote_reference(23, 27, [ footnote_label(24, 25) ]),
+                str(27, 28),
+            ]),
+        ]
+    };
+}
+
+#[test]
 fn inline_code_literal_with_underscore() {
     parses_to! {
         parser: RstParser,
@@ -132,18 +198,203 @@ fn admonitions() {
 ",
         rule: Rule::document,
         tokens: [
-            admonition_gen(0, 27, [
+            admonition_gen(0, 28, [
                 admonition_type(3, 7),
                 paragraph(13, 27, [ str(13, 27) ]),
             ]),
-            admonition(28, 71, [
+            admonition(28, 73, [
                 line(43, 58, [ str(43, 57) ]),
                 paragraph(62, 71, [ str(62, 71) ]),
             ]),
             admonition_gen(73, 100, [
                 admonition_type(76, 82),
-                line(84, 100, [ str(84, 99) ]),
+                line(85, 100, [ str(85, 99) ]),
             ]),
+        ]
+    };
+}
+
+#[test]
+fn blockquote_no_attribution() {
+    parses_to! {
+        parser: RstParser,
+        input: "\
+Paragraph.
+
+   Block quote.
+
+Paragraph.
+",
+        rule: Rule::document,
+        tokens: [
+            paragraph(0, 10, [ str(0, 10) ]),
+            block_quote(12, 29, [
+                paragraph(15, 27, [ str(15, 27) ]),
+            ]),
+            paragraph(29, 39, [ str(29, 39) ]),
+        ]
+    };
+}
+
+#[test]
+fn blockquote_fake_attribution() {
+    parses_to! {
+        parser: RstParser,
+        input: "\
+Paragraph.
+
+   -- Not an attribution
+
+Paragraph.
+",
+        rule: Rule::document,
+        tokens: [
+            paragraph(0, 10, [ str(0, 10) ]),
+            block_quote(12, 38, [
+                paragraph(15, 36, [ str(15, 36) ]),
+            ]),
+            paragraph(38, 48, [ str(38, 48) ]),
+        ]
+    };
+}
+
+#[test]
+fn blockquote_simple() {
+    parses_to! {
+        parser: RstParser,
+        input: "\
+Paragraph.
+
+   Block quote.
+
+   -- Attribution
+
+Paragraph.
+",
+        rule: Rule::document,
+        tokens: [
+            paragraph(0, 10, [ str(0, 10) ]),
+            block_quote(12, 47, [
+                paragraph(15, 27, [ str(15, 27) ]),
+                attribution(29, 47, [ line(35, 47, [ str(35, 46) ]) ]),
+            ]),
+            paragraph(48, 58, [ str(48, 58) ]),
+        ]
+    };
+}
+
+#[test]
+fn blockquote_multiline_attribution() {
+    parses_to! {
+        parser: RstParser,
+        input: "\
+Paragraph.
+
+   Block quote.
+
+   --Attribution line one
+   and line two
+
+Paragraph.
+",
+        rule: Rule::document,
+        tokens: [
+            paragraph(0, 10, [ str(0, 10) ]),
+            block_quote(12, 71, [
+                paragraph(15, 27, [ str(15, 27) ]),
+                attribution(29, 71, [
+                    line(34, 55, [ str(34, 54) ]),
+                    line(55, 71, [ str(55, 70) ])
+                ]),
+            ]),
+            paragraph(72, 82, [ str(72, 82) ]),
+        ]
+    };
+}
+
+#[test]
+fn blockquote_multiline_attribution_2() {
+    parses_to! {
+        parser: RstParser,
+        input: "\
+Paragraph.
+
+   -- Invalid attribution
+
+   Block quote.
+
+   -- Attribution line one
+      and line two
+
+Paragraph.
+",
+        rule: Rule::document,
+        tokens: [
+            paragraph(0, 10, [ str(0, 10) ]),
+            block_quote(12, 102, [
+                paragraph(15, 37, [ str(15, 37) ]),
+                paragraph(42, 54, [ str(42, 54) ]),
+                attribution(56, 102, [
+                    line(62, 83, [ str(62, 82) ]),
+                    line(83, 102, [ str(83, 101) ])
+                ])
+            ]),
+            paragraph(103, 113, [ str(103, 113) ]),
+        ]
+    };
+}
+
+#[test]
+fn blockquote_back_to_back() {
+    parses_to! {
+        parser: RstParser,
+        input: "\
+Paragraph.
+
+   Block quote 1.
+
+   -- Attribution 1
+
+   Block quote 2.
+
+   --Attribution 2
+
+Paragraph.
+",
+        rule: Rule::document,
+        tokens: [
+            paragraph(0, 10, [ str(0, 10) ]),
+            block_quote(12, 51, [
+                paragraph(15, 29, [ str(15, 29) ]),
+                attribution(31, 51, [ line(37, 51, [ str(37, 50) ]) ]),
+            ]),
+            block_quote(52, 90, [
+                paragraph(55, 69, [ str(55, 69) ]),
+                attribution(71, 90, [ line(76, 90, [ str(76, 89) ]) ]),
+            ]),
+            paragraph(91, 101, [ str(91, 101) ]),
+        ]
+    };
+}
+#[test]
+
+fn block_quote_directive() {
+    parses_to! {
+        parser: RstParser,
+        input: "\
+.. epigraph::
+
+   Single line
+
+The end
+",
+        rule: Rule::document,
+        tokens: [
+            block_quote_directive(0, 31, [
+                block_quote_type(3, 11),
+                paragraph(18, 29, [ str(18, 29) ]),
+            ]),
+            paragraph(31, 38, [ str(31, 38) ]),
         ]
     };
 }
@@ -208,6 +459,25 @@ The end
                 ]),
             ]),
             paragraph(84, 91, [ str(84, 91) ]),
+        ]
+    };
+}
+
+#[test]
+fn code_directive_indentation() {
+    parses_to! {
+        parser: RstParser,
+        input: "\
+.. code:: python
+
+  print('x')
+",
+        rule: Rule::document,
+        tokens: [
+            code_directive(0, 31, [
+                source(10, 16),
+                literal_lines(20, 31, [ literal_line(20, 31) ]),
+            ]),
         ]
     };
 }
@@ -324,6 +594,8 @@ fn substitutions() {
         parser: RstParser,
         input: "\
 A |subst| in-line
+a |wrapped
+subst| too
 
 .. |subst| replace:: substitution
 .. |subst2| replace:: it can also
@@ -331,20 +603,23 @@ A |subst| in-line
 ",
         rule: Rule::document,
         tokens: [
-            paragraph(0, 17, [
+            paragraph(0, 40, [
                 str(0, 2),
                 substitution_name(3, 8),
-                str(9, 17),
+                str(9, 17), ws_newline(17, 18),
+                str(18, 20),
+                substitution_name(21, 34),
+                str(35, 39),
             ]),
-            substitution_def(19, 52, [
-                substitution_name(23, 28),
-                replace(30, 52, [ paragraph(40, 52, [str(40, 52)]) ]),
+            substitution_def(41, 74, [
+                substitution_name(45, 50),
+                replace(52, 74, [ paragraph(62, 74, [str(62, 74)]) ]),
             ]),
-            substitution_def(53, 101, [
-                substitution_name(57, 63),
-                replace(65, 101, [ paragraph(75, 101, [
-                    str(75, 86), ws_newline(86, 87),
-                    str(88, 100),
+            substitution_def(75, 123, [
+                substitution_name(79, 85),
+                replace(87, 123, [ paragraph(97, 123, [
+                    str(97, 108), ws_newline(108, 109),
+                    str(110, 122),
                 ]) ]),
             ]),
         ]
@@ -368,6 +643,30 @@ fn substitution_in_literal() {
     };
 }
 
+#[test]
+fn no_substitution_in_grid_table() {
+    parses_to! {
+        parser: RstParser,
+        input: "\
++---+
+| a |
++---+
+| b |
++---+
+",
+        rule: Rule::paragraph,
+        tokens: [
+            paragraph(0, 30, [
+                str(0, 5), ws_newline(5, 6),
+                str(6, 11), ws_newline(11, 12),
+                str(12, 17), ws_newline(17, 18),
+                str(18, 23), ws_newline(23, 24),
+                str(24, 29),
+            ]),
+        ]
+    };
+}
+
 #[allow(clippy::cognitive_complexity)]
 #[test]
 fn substitution_image() {
@@ -385,7 +684,7 @@ fn substitution_image() {
                     line(18, 29, [ str(18, 28) ]),
                     image_option(32, 50, [
                         image_opt_name(33, 39),
-                        line(40, 50, [ str(40, 49) ]),
+                        image_opt_val(41, 49),
                     ]),
                 ]),
             ]),
@@ -411,11 +710,11 @@ fn substitution_image_with_alt() {
                     line(18, 29, [ str(18, 28) ]),
                     image_option(32, 46, [
                         image_opt_name(33, 36),
-                        line(37, 46, [ str(37, 45) ]),
+                        image_opt_val(38, 45),
                     ]),
                     image_option(49, 67, [
                         image_opt_name(50, 56),
-                        line(57, 67, [ str(57, 66) ]),
+                        image_opt_val(58, 66),
                     ]),
                 ]),
             ]),

@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.1](https://github.com/flying-sheep/rust-rst/compare/document_tree-v0.5.0...document_tree-v0.5.1) - 2026-12-23
+
+### Other
+
+- clean up ([#87](https://github.com/flying-sheep/rust-rst/pull/87))
+
+## [0.5.0](https://github.com/flying-sheep/rust-rst/compare/document_tree-v0.4.2...document_tree-v0.5.0) - 2026-12-15
+
+### Added
+
+- Generate a JSON schema for the document tree via `schemars` ([#72](https://github.com/flying-sheep/rust-rst/pull/72))
+
+### Changed
+
+- [**breaking**] Rename `attribute_types::AutoFootnoteType` to `FootnoteType` and `extra_attributes::FootnoteType` to `FootnoteTypeExt` ([#71](https://github.com/flying-sheep/rust-rst/pull/71))
+
+### Other
+
+- fix tests for forks ([#82](https://github.com/flying-sheep/rust-rst/pull/82))
+
+## [0.4.2](https://github.com/flying-sheep/rust-rst/compare/document_tree-v0.4.1...document_tree-v0.4.2) - 2025-04-13
+
+### Other
+
+- Footnote refs ([#67](https://github.com/flying-sheep/rust-rst/pull/67))
+- Visitor ([#68](https://github.com/flying-sheep/rust-rst/pull/68))
+- Footnotes ([#65](https://github.com/flying-sheep/rust-rst/pull/65))
+- clippy ([#66](https://github.com/flying-sheep/rust-rst/pull/66))
+- bump edition again ([#64](https://github.com/flying-sheep/rust-rst/pull/64))
+- Clippy ([#62](https://github.com/flying-sheep/rust-rst/pull/62))
+
 ## [0.4.1](https://github.com/flying-sheep/rust-rst/compare/document_tree-v0.4.0...document_tree-v0.4.1) - 2024-11-20
 
 ### Other

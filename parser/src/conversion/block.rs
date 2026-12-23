@@ -1,9 +1,9 @@
-use anyhow::{bail, Error};
+use anyhow::{Result, bail};
 use pest::iterators::Pair;
 
 use document_tree::{
-    attribute_types as at, element_categories as c, elements as e, extra_attributes as a, Element,
-    ExtraAttributes, HasChildren,
+    Element, ExtraAttributes, HasChildren, attribute_types as at, element_categories as c,
+    elements as e, extra_attributes as a,
 };
 
 use super::{inline::convert_inlines, whitespace_normalize_name};
@@ -20,8 +20,8 @@ pub(super) enum TitleOrSsubel {
     Ssubel(c::StructuralSubElement),
 }
 
-pub(super) fn convert_ssubel(pair: Pair<Rule>) -> Result<Option<TitleOrSsubel>, Error> {
-    use self::TitleOrSsubel::*;
+pub(super) fn convert_ssubel(pair: Pair<Rule>) -> Result<Option<TitleOrSsubel>> {
+    use self::TitleOrSsubel::{Ssubel, Title};
     Ok(Some(match pair.as_rule() {
         Rule::title => {
             let (t, k) = convert_title(pair)?;
@@ -33,7 +33,7 @@ pub(super) fn convert_ssubel(pair: Pair<Rule>) -> Result<Option<TitleOrSsubel>, 
     }))
 }
 
-fn convert_substructure(pair: Pair<Rule>) -> Result<c::SubStructure, Error> {
+fn convert_substructure(pair: Pair<Rule>) -> Result<c::SubStructure> {
     #[allow(clippy::match_single_binding)]
     Ok(match pair.as_rule() {
         // TODO: Topic, Sidebar, Transition
@@ -42,23 +42,27 @@ fn convert_substructure(pair: Pair<Rule>) -> Result<c::SubStructure, Error> {
     })
 }
 
-fn convert_body_elem(pair: Pair<Rule>) -> Result<c::BodyElement, Error> {
+fn convert_body_elem(pair: Pair<Rule>) -> Result<c::BodyElement> {
     Ok(match pair.as_rule() {
         Rule::paragraph => convert_paragraph(pair)?.into(),
         Rule::target => convert_target(pair)?.into(),
+        Rule::footnote => convert_footnote(pair)?.into(),
         Rule::substitution_def => convert_substitution_def(pair)?.into(),
+        Rule::block_quote_directive => convert_block_quote_directive(pair)?.into(),
         Rule::admonition_gen => convert_admonition_gen(pair)?,
         Rule::image => convert_image::<e::Image>(pair)?.into(),
         Rule::bullet_list => convert_bullet_list(pair)?.into(),
+        Rule::block_quote => convert_block_quote(pair)?.into(),
         Rule::literal_block => convert_literal_block(pair).into(),
         Rule::code_directive => convert_code_directive(pair).into(),
         Rule::raw_directive => convert_raw_directive(pair).into(),
         Rule::block_comment => convert_comment(pair).into(),
+        Rule::title => bail!("Unexpected section title when parsing non-toplevel body element"),
         rule => unimplemented!("unhandled rule {:?}", rule),
     })
 }
 
-fn convert_title(pair: Pair<Rule>) -> Result<(e::Title, TitleKind), Error> {
+fn convert_title(pair: Pair<Rule>) -> Result<(e::Title, TitleKind)> {
     let mut title: Option<String> = None;
     let mut title_inlines: Option<Vec<c::TextOrInlineElement>> = None;
     let mut adornment_char: Option<char> = None;
@@ -72,10 +76,10 @@ fn convert_title(pair: Pair<Rule>) -> Result<(e::Title, TitleKind), Error> {
                 title_inlines = Some(convert_inlines(p)?);
             }
             Rule::adornments => {
-                adornment_char = Some(p.as_str().chars().next().expect("Empty adornment?"))
+                adornment_char = Some(p.as_str().chars().next().expect("Empty adornment?"));
             }
             rule => unimplemented!("Unexpected rule in title: {:?}", rule),
-        };
+        }
     }
     // now we encountered one line of text and one of adornments
     // TODO: emit error if the adornment line is too short (has to match title length)
@@ -93,12 +97,12 @@ fn convert_title(pair: Pair<Rule>) -> Result<(e::Title, TitleKind), Error> {
     Ok((elem, title_kind))
 }
 
-fn convert_paragraph(pair: Pair<Rule>) -> Result<e::Paragraph, Error> {
+fn convert_paragraph(pair: Pair<Rule>) -> Result<e::Paragraph> {
     Ok(e::Paragraph::with_children(convert_inlines(pair)?))
 }
 
-fn convert_target(pair: Pair<Rule>) -> Result<e::Target, Error> {
-    let mut elem: e::Target = Default::default();
+fn convert_target(pair: Pair<Rule>) -> Result<e::Target> {
+    let mut elem = e::Target::default();
     elem.extra_mut().anonymous = false;
     for p in pair.into_inner() {
         match p.as_rule() {
@@ -108,33 +112,64 @@ fn convert_target(pair: Pair<Rule>) -> Result<e::Target, Error> {
             }
             // TODO: also handle non-urls
             Rule::link_target => elem.extra_mut().refuri = Some(p.parse()?),
-            rule => panic!("Unexpected rule in target: {:?}", rule),
+            rule => panic!("Unexpected rule in target: {rule:?}"),
         }
     }
     Ok(elem)
 }
 
-fn convert_substitution_def(pair: Pair<Rule>) -> Result<e::SubstitutionDefinition, Error> {
+/// Converts a footnote.
+/// - named auto-numbered footnotes get their name set
+/// - explicitly numbered footnotes get their label set
+fn convert_footnote(pair: Pair<Rule>) -> Result<e::Footnote> {
+    let mut pairs = pair.into_inner();
+    let label = pairs.next().unwrap().as_str();
+    let mut children: Vec<c::SubFootnote> = vec![];
+    // turn `line` into paragraph
+    children.push(convert_paragraph(pairs.next().unwrap())?.into());
+    for p in pairs {
+        children.push(convert_body_elem(p)?.into());
+    }
+    let mut footnote = e::Footnote::with_children(children);
+    footnote.extra_mut().auto = label.chars().next().unwrap().try_into().ok();
+    match footnote.extra().auto {
+        Some(at::FootnoteType::Number) => {
+            if label.len() > 1 {
+                let name = whitespace_normalize_name(&label[1..]);
+                footnote.names_mut().push(at::NameToken(name));
+            }
+        }
+        Some(at::FootnoteType::Symbol) => {}
+        None => {
+            footnote
+                .children_mut()
+                .insert(0, e::Label::with_children(vec![label.into()]).into());
+        }
+    }
+    Ok(footnote)
+}
+
+fn convert_substitution_def(pair: Pair<Rule>) -> Result<e::SubstitutionDefinition> {
     let mut pairs = pair.into_inner();
     let name = whitespace_normalize_name(pairs.next().unwrap().as_str()); // Rule::substitution_name
     let inner_pair = pairs.next().unwrap();
     let inner: Vec<c::TextOrInlineElement> = match inner_pair.as_rule() {
         Rule::replace => convert_replace(inner_pair)?,
         Rule::image => vec![convert_image::<e::ImageInline>(inner_pair)?.into()],
-        rule => panic!("Unknown substitution rule {:?}", rule),
+        rule => panic!("Unknown substitution rule {rule:?}"),
     };
     let mut subst_def = e::SubstitutionDefinition::with_children(inner);
     subst_def.names_mut().push(at::NameToken(name));
     Ok(subst_def)
 }
 
-fn convert_replace(pair: Pair<Rule>) -> Result<Vec<c::TextOrInlineElement>, Error> {
+fn convert_replace(pair: Pair<Rule>) -> Result<Vec<c::TextOrInlineElement>> {
     let mut pairs = pair.into_inner();
     let paragraph = pairs.next().unwrap();
     convert_inlines(paragraph)
 }
 
-fn convert_image<I>(pair: Pair<Rule>) -> Result<I, Error>
+fn convert_image<I>(pair: Pair<Rule>) -> Result<I>
 where
     I: Element + ExtraAttributes<a::Image>,
 {
@@ -155,20 +190,21 @@ where
             "scale" => image.extra_mut().scale = Some(parse_scale(&opt_val)?),
             "align" => image.extra_mut().align = Some(opt_val.parse()?),
             "target" => image.extra_mut().target = Some(opt_val.parse()?),
-            name => bail!("Unknown Image option {}", name),
+            name => bail!("Unknown Image option {name}"),
         }
     }
     Ok(image)
 }
 
-fn parse_scale(pair: &Pair<Rule>) -> Result<u8, Error> {
+fn parse_scale(pair: &Pair<Rule>) -> Result<u8> {
+    use pest::error::{Error, ErrorVariant};
+
     let input = pair.as_str().trim();
     let input = if let Some(percentage) = input.strip_suffix('%') {
         percentage.trim_end()
     } else {
         input
     };
-    use pest::error::{Error, ErrorVariant};
     Ok(input.parse().map_err(|e: std::num::ParseIntError| {
         let var: ErrorVariant<Rule> = ErrorVariant::CustomError {
             message: e.to_string(),
@@ -177,13 +213,16 @@ fn parse_scale(pair: &Pair<Rule>) -> Result<u8, Error> {
     })?)
 }
 
-fn convert_admonition_gen(pair: Pair<Rule>) -> Result<c::BodyElement, Error> {
+fn convert_admonition_gen(pair: Pair<Rule>) -> Result<c::BodyElement> {
     let mut iter = pair.into_inner();
     let typ = iter.next().unwrap().as_str();
-    // TODO: in reality it contains body elements.
     let children: Vec<c::BodyElement> = iter
-        .map(|p| e::Paragraph::with_children(vec![p.as_str().into()]).into())
-        .collect();
+        .map(|p| match p.as_rule() {
+            // text on the directive line itself (`.. note:: text`)
+            Rule::line => Ok(convert_paragraph(p)?.into()),
+            _ => convert_body_elem(p),
+        })
+        .collect::<Result<_, _>>()?;
     Ok(match typ {
         "attention" => e::Attention::with_children(children).into(),
         "hint" => e::Hint::with_children(children).into(),
@@ -194,11 +233,11 @@ fn convert_admonition_gen(pair: Pair<Rule>) -> Result<c::BodyElement, Error> {
         "important" => e::Important::with_children(children).into(),
         "tip" => e::Tip::with_children(children).into(),
         "warning" => e::Warning::with_children(children).into(),
-        typ => panic!("Unknown admontion type {}!", typ),
+        typ => panic!("Unknown admontion type {typ}!"),
     })
 }
 
-fn convert_bullet_list(pair: Pair<Rule>) -> Result<e::BulletList, Error> {
+fn convert_bullet_list(pair: Pair<Rule>) -> Result<e::BulletList> {
     Ok(e::BulletList::with_children(
         pair.into_inner()
             .map(convert_bullet_item)
@@ -206,13 +245,40 @@ fn convert_bullet_list(pair: Pair<Rule>) -> Result<e::BulletList, Error> {
     ))
 }
 
-fn convert_bullet_item(pair: Pair<Rule>) -> Result<e::ListItem, Error> {
+fn convert_bullet_item(pair: Pair<Rule>) -> Result<e::ListItem> {
     let mut iter = pair.into_inner();
     let mut children: Vec<c::BodyElement> = vec![convert_paragraph(iter.next().unwrap())?.into()];
     for p in iter {
         children.push(convert_body_elem(p)?);
     }
     Ok(e::ListItem::with_children(children))
+}
+
+fn convert_block_quote(pair: Pair<Rule>) -> Result<e::BlockQuote> {
+    Ok(e::BlockQuote::with_children(
+        pair.into_inner()
+            .map(convert_block_quote_inner)
+            .collect::<Result<_, _>>()?,
+    ))
+}
+
+fn convert_block_quote_directive(pair: Pair<Rule>) -> Result<e::BlockQuote> {
+    let mut iter = pair.into_inner();
+    let typ = iter.next().unwrap().as_str();
+    let children: Vec<c::SubBlockQuote> = iter
+        .map(convert_block_quote_inner)
+        .collect::<Result<_, _>>()?;
+    let mut bq = e::BlockQuote::with_children(children);
+    bq.classes_mut().push(typ.to_owned());
+    Ok(bq)
+}
+
+fn convert_block_quote_inner(pair: Pair<Rule>) -> Result<c::SubBlockQuote> {
+    Ok(if pair.as_rule() == Rule::attribution {
+        e::Attribution::with_children(convert_inlines(pair)?).into()
+    } else {
+        convert_body_elem(pair)?.into()
+    })
 }
 
 fn convert_literal_block(pair: Pair<Rule>) -> e::LiteralBlock {
@@ -244,7 +310,7 @@ fn convert_code_directive(pair: Pair<Rule>) -> e::LiteralBlock {
     code_block.classes_mut().push("code".to_owned());
     if let Some(lang) = lang {
         code_block.classes_mut().push(lang.as_str().to_owned());
-    };
+    }
     code_block
 }
 

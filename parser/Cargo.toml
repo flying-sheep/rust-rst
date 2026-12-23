@@ -1,19 +1,22 @@
 [package]
 name = 'rst_parser'
-version = "0.4.1"
+version = "0.5.1"
 authors = ['Philipp A. <flying-sheep@web.de>']
-edition = '2018'
+edition = '2024'
 description = 'a reStructuredText parser'
 license = 'MIT OR Apache-2.0'
 readme = 'README.md'
 
 documentation = 'https://docs.rs/rst_parser'
-homepage = 'https://github.com/flying-sheep/rust-rst'
 repository = 'https://github.com/flying-sheep/rust-rst'
 
 [dependencies]
-document_tree = { path = '../document_tree', version = "0.4.1" }
+document_tree = { path = '../document_tree', version = "0.5.1" }
 
-anyhow = '1.0.86'
-pest = '2.1.2'
-pest_derive = '2.1.0'
+anyhow = '1.0.105'
+pest = '2.9.7'
+pest_derive = '2.9.7'
+linearize = { version = "0.1.8", features = ["derive"] }
+
+[lints]
+workspace = true

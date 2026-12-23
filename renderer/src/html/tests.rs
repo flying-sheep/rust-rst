@@ -5,13 +5,13 @@ use rst_parser::parse;
 use crate::html::render_html;
 
 fn check_renders_to(rst: &str, expected: &str) {
-    println!("Rendering:\n{}\n---", rst);
+    println!("Rendering:\n{rst}\n---");
     let doc = parse(rst).expect("Cannot parse");
     let mut result_data: Vec<u8> = vec![];
     render_html(&doc, &mut result_data, false).expect("Render error");
     let result = String::from_utf8(result_data).expect("Could not decode");
     assert_eq!(result.as_str().trim(), expected);
-    println!("{}", expected);
+    println!("{expected}");
 }
 
 #[test]
@@ -74,22 +74,35 @@ reference and the target.</p>\
 
 #[test]
 fn standalone_hyperlinks() {
-    check_renders_to("\
+    check_renders_to(
+        "\
 Some http://url and a not_url_scheme:foo that is not supposed to be an url.
-", "\
+",
+        "\
 <p>Some <a href=\"http://url/\">http://url</a> and a not_url_scheme:foo that is not supposed to be an url.</p>\
-");
+",
+    );
 }
 
 #[test]
 fn substitution() {
     check_renders_to(
         "\
-A |subst|.
+A |subst|, and a |wrapped
+subst|.
 
 .. |subst| replace:: text substitution
+.. |wrapped subst| replace:: wrapped one
 ",
-        "<p>A text substitution.</p>",
+        "<p>A text substitution, and a wrapped one.</p>",
+    );
+}
+
+#[test]
+fn undefined_substitution() {
+    check_renders_to(
+        "An |undefined| substitution.",
+        "<p>An <span class=\"problematic\">|undefined|</span> substitution.</p>",
     );
 }
 
@@ -112,6 +125,42 @@ hello ``foo.map(|world| world + 42)``
         "<p>hello <code>foo.map(|world| world + 42)</code></p>
 <pre><code>foo.map(|world| world + 42)\n</code></pre>
 <pre>hay! |x|\n</pre>",
+    );
+}
+
+#[test]
+fn footnote() {
+    // TODO: reference resolution
+    // TODO: auto-numbering over separate blocks
+    check_renders_to(
+        "\
+Footnotes 1: [#]_, 3: [#]_, 33: [33]_, \\*: [*]_, 2: [#named]_, 4: [#]_.
+
+.. [#] Footnote *1*
+.. [33] Footnote *33*
+   More
+.. [#named] Footnote *2*
+.. [#] Footnote *3*
+.. [*] Symbol
+.. [#] Footnote *4*
+",
+        "\
+<p>Footnotes \
+1: <sup id=\"footnote-reference-1\" class=\"footnote-reference\"><a href=\"#footnote-1\">[1]</a></sup>, \
+3: <sup id=\"footnote-reference-2\" class=\"footnote-reference\"><a href=\"#footnote-3\">[3]</a></sup>, \
+33: <sup id=\"footnote-reference-3\" class=\"footnote-reference\"><a href=\"#footnote-2\">[33]</a></sup>, \
+*: <sup id=\"footnote-reference-4\" class=\"footnote-reference\"><a href=\"#footnote-4\" class=\"symbol\"><data value=\"1\">*</data></a></sup>, \
+2: <sup id=\"footnote-reference-5\" class=\"footnote-reference\"><a href=\"#named\">[2]</a></sup>, \
+4: <sup id=\"footnote-reference-6\" class=\"footnote-reference\"><a href=\"#footnote-5\">[4]</a></sup>.</p>
+<ol class=\"footnotes\">
+<li id=\"footnote-1\" value=\"1\"><span class=\"backrefs\">(<a href=\"#footnote-reference-1\">1</a>)&nbsp;</span><p>Footnote <em>1</em></p></li>
+<li id=\"footnote-2\" value=\"33\"><span class=\"backrefs\">(<a href=\"#footnote-reference-3\">1</a>)&nbsp;</span><p>Footnote <em>33</em></p><p>More</p></li>
+<li id=\"named\" value=\"2\"><span class=\"backrefs\">(<a href=\"#footnote-reference-5\">1</a>)&nbsp;</span><p>Footnote <em>2</em></p></li>
+<li id=\"footnote-3\" value=\"3\"><span class=\"backrefs\">(<a href=\"#footnote-reference-2\">1</a>)&nbsp;</span><p>Footnote <em>3</em></p></li>
+<li id=\"footnote-4\" value=\"1\" class=\"symbol\"><span class=\"backrefs\">(<a href=\"#footnote-reference-4\">1</a>)&nbsp;</span><p>Symbol</p></li>
+<li id=\"footnote-5\" value=\"4\"><span class=\"backrefs\">(<a href=\"#footnote-reference-6\">1</a>)&nbsp;</span><p>Footnote <em>4</em></p></li>
+</ol>\
+",
     );
 }
 
@@ -280,6 +329,31 @@ fn bullet_list() {
 <li><p>bullet</p></li>
 <li><p>list</p></li>
 </ul>\
+",
+    );
+}
+
+#[test]
+fn admonition_nested() {
+    check_renders_to(
+        "\
+.. note:: *outer*
+
+    .. warning::
+
+     inner, 1-space relative indent
+
+    outer para
+
+after
+",
+        "\
+<aside>
+<p><em>outer</em></p>
+<aside><p>inner, 1-space relative indent</p></aside>
+<p>outer para</p>
+</aside>
+<p>after</p>\
 ",
     );
 }

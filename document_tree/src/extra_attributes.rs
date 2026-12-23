@@ -1,9 +1,11 @@
+use schemars::JsonSchema;
 use serde_derive::Serialize;
 
 use crate::attribute_types::{
-    AlignH, AlignHV, AlignV, CanBeEmpty, EnumeratedListType, FixedSpace, Measure, NameToken,
-    TableAlignH, TableBorder, TableGroupCols, ID,
+    AlignH, AlignHV, AlignV, CanBeEmpty, EnumeratedListType, FixedSpace, FootnoteType, ID, Measure,
+    NameToken, TableAlignH, TableBorder, TableGroupCols,
 };
+use crate::elements as e;
 use crate::url::Url;
 
 pub trait ExtraAttributes<A> {
@@ -15,7 +17,7 @@ pub trait ExtraAttributes<A> {
 macro_rules! impl_extra {
     ( $name:ident { $( $(#[$pattr:meta])* $param:ident : $type:ty ),* $(,)* } ) => (
         impl_extra!(
-            #[derive(Default,Debug,PartialEq,Serialize,Clone)]
+            #[derive(Clone, Default, Debug, PartialEq, Serialize, JsonSchema)]
             $name { $( $(#[$pattr])* $param : $type, )* }
         );
     );
@@ -47,7 +49,7 @@ impl_extra!(Target {
     anonymous: bool,
 });
 impl_extra!(Raw { space: FixedSpace, format: Vec<NameToken> });
-impl_extra!(#[derive(Debug,PartialEq,Serialize,Clone)] Image {
+impl_extra!(#[derive(Clone, Debug, PartialEq, Serialize, JsonSchema)] Image {
     uri: Url,
     align: Option<AlignHV>,
     alt: Option<String>,
@@ -63,7 +65,7 @@ impl_extra!(#[derive(Debug,PartialEq,Serialize,Clone)] Image {
 impl_extra!(BulletList { bullet: Option<String> });
 impl_extra!(EnumeratedList { enumtype: Option<EnumeratedListType>, prefix: Option<String>, suffix: Option<String> });
 
-impl_extra!(Footnote { backrefs: Vec<ID>, auto: bool });
+impl_extra!(Footnote { backrefs: Vec<ID>, auto: Option<FootnoteType> });
 impl_extra!(Citation { backrefs: Vec<ID> });
 impl_extra!(SystemMessage { backrefs: Vec<ID>, level: Option<usize>, line: Option<usize>, type_: Option<NameToken> });
 impl_extra!(Figure { align: Option<AlignH>, width: Option<usize> });
@@ -87,7 +89,7 @@ impl_extra!(Reference {
     /// Internal reference to the names attribute of another element
     refname: Vec<NameToken>,
 });
-impl_extra!(FootnoteReference { refid: Option<ID>, refname: Vec<NameToken>, auto: bool });
+impl_extra!(FootnoteReference { refid: Option<ID>, refname: Vec<NameToken>, auto: Option<FootnoteType> });
 impl_extra!(CitationReference { refid: Option<ID>, refname: Vec<NameToken> });
 impl_extra!(SubstitutionReference { refname: Vec<NameToken> });
 impl_extra!(Problematic { refid: Option<ID> });
@@ -105,7 +107,54 @@ impl_extra!(TargetInline {
 impl_extra!(RawInline { space: FixedSpace, format: Vec<NameToken> });
 pub type ImageInline = Image;
 
+pub trait FootnoteTypeExt {
+    /// Is this an auto-numbered footnote?
+    fn is_auto(&self) -> bool;
+    /// Is this a symbolic footnote and not a numeric one?
+    fn is_symbol(&self) -> bool;
+    /// The footnote type independent of whether the footnote is auto-numbered.
+    fn footnote_type(&self) -> FootnoteType;
+}
+
+impl FootnoteTypeExt for Option<FootnoteType> {
+    fn is_auto(&self) -> bool {
+        self.is_some()
+    }
+    fn is_symbol(&self) -> bool {
+        matches!(self, Some(FootnoteType::Symbol))
+    }
+    fn footnote_type(&self) -> FootnoteType {
+        // Explicitly numbered and auto-numbered footnotes are numbered
+        self.unwrap_or(FootnoteType::Number)
+    }
+}
+
+impl FootnoteTypeExt for e::Footnote {
+    fn is_auto(&self) -> bool {
+        self.extra().auto.is_auto()
+    }
+    fn is_symbol(&self) -> bool {
+        self.extra().auto.is_symbol()
+    }
+    fn footnote_type(&self) -> FootnoteType {
+        self.extra().auto.footnote_type()
+    }
+}
+
+impl FootnoteTypeExt for e::FootnoteReference {
+    fn is_auto(&self) -> bool {
+        self.extra().auto.is_auto()
+    }
+    fn is_symbol(&self) -> bool {
+        self.extra().auto.is_symbol()
+    }
+    fn footnote_type(&self) -> FootnoteType {
+        self.extra().auto.footnote_type()
+    }
+}
+
 impl Image {
+    #[must_use]
     pub fn new(uri: Url) -> Image {
         Image {
             uri,

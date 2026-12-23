@@ -1,27 +1,33 @@
 mod conversion;
 mod pair_ext_parse;
 mod pest_rst;
-mod simplify;
 #[cfg(test)]
 pub mod tests;
 pub mod token;
+pub mod transforms;
 
-use anyhow::Error;
+use anyhow::Result;
 use pest::Parser;
 
 use document_tree::Document;
 
 use self::conversion::convert_document;
 use self::pest_rst::{RstParser, Rule};
-use self::simplify::resolve_references;
+use self::transforms::standard_transform;
 
 /// Parse into a document tree and resolve sections, but not references.
-pub fn parse_only(source: &str) -> Result<Document, Error> {
+///
+/// # Errors
+/// Returns an error if parsing fails.
+pub fn parse_only(source: &str) -> Result<Document> {
     let pairs = RstParser::parse(Rule::document, source)?;
     convert_document(pairs)
 }
 
 /// Parse into a document tree and resolve sections and references.
-pub fn parse(source: &str) -> Result<Document, Error> {
-    parse_only(source).map(resolve_references)
+///
+/// # Errors
+/// Returns an error if parsing fails.
+pub fn parse(source: &str) -> Result<Document> {
+    parse_only(source).map(standard_transform)
 }

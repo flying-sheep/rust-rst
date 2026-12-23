@@ -1,8 +1,8 @@
 use std::str::FromStr;
 
+use pest::Span;
 use pest::error::{Error, ErrorVariant};
 use pest::iterators::Pair;
-use pest::Span;
 
 pub trait PairExt<R>
 where
@@ -14,7 +14,7 @@ where
         E: ToString;
 }
 
-impl<'l, R> PairExt<R> for Pair<'l, R>
+impl<R> PairExt<R> for Pair<'_, R>
 where
     R: pest::RuleType,
 {
@@ -25,11 +25,11 @@ where
     {
         self.as_str()
             .parse()
-            .map_err(|e| to_parse_error(self.as_span(), &e))
+            .map_err(|e| Box::new(to_parse_error(self.as_span(), &e)))
     }
 }
 
-pub(crate) fn to_parse_error<E, R>(span: Span, e: &E) -> Box<Error<R>>
+pub(crate) fn to_parse_error<E, R>(span: Span, e: &E) -> Error<R>
 where
     E: ToString,
     R: pest::RuleType,
@@ -37,5 +37,5 @@ where
     let var: ErrorVariant<R> = ErrorVariant::CustomError {
         message: e.to_string(),
     };
-    Box::new(Error::new_from_span(var, span))
+    Error::new_from_span(var, span)
 }

@@ -8,6 +8,7 @@
 document = _{ SOI ~ blank_line* ~ blocks ~ EOI }
 blocks   = _{ block ~ (blank_line* ~ block)* ~ blank_line? }
 block    = _{ PEEK[..] ~ hanging_block }
+hanging_blocks = _{ hanging_block ~ blank_line* ~ blocks? }
 
 // This is the list of all block-level elements
 // They’re defined hanging, i.e. without the first PEEK[..]
@@ -18,16 +19,18 @@ hanging_block = _{
     | raw_directive
     | admonition
     | admonition_gen
+    | block_quote_directive
     | target
+    | footnote
     | literal_block
     // Comments should be below the directives to try to match them first, but
     // above the title that will interpret ".." as a title marker.
     | block_comment
     | title
     | bullet_list
+    | block_quote
     | paragraph
 // TODO: implement all those things:
-// | block_quote
 // | verbatim
 // | doctest_block
 // | horizontal_rule
@@ -38,16 +41,21 @@ hanging_block = _{
 
 // Substitution definition. A block type
 substitution_def  =  { ".." ~ PUSH(" "+) ~ "|" ~ substitution_name ~ "|" ~ " "+ ~ inline_dirblock ~ DROP }
-substitution_name =  { !" " ~ (!(" "|"|") ~ ANY)+ ~ (" "+ ~ (!(" "|"|") ~ ANY)+)* }
+substitution_name =  { !" " ~ (!(" "|"|"|NEWLINE) ~ ANY)+ ~ ((" "* ~ NEWLINE ~ " "* | " "+) ~ (!(" "|"|"|NEWLINE) ~ ANY)+)* }
 inline_dirblock   = _{ replace | image }  // TODO: implement others
 
 // Target. A block type
 target         =  { target_qu | target_uq }
-target_uq      = _{ ".. _"  ~         target_name_uq ~           ":" ~ (" " ~ link_target)? ~ " "* ~ NEWLINE }
-target_qu      = _{ ".. _`" ~ !"``" ~ target_name_qu ~ !"``:" ~ "`:" ~ (" " ~ link_target)? ~ " "* ~ NEWLINE }
-target_name_uq =  { ( !("_"|":"|"`") ~ !NEWLINE ~ ANY )* }
+target_uq      = _{ ".." ~ " "+ ~ "_"  ~         target_name_uq ~           ":" ~ (" " ~ link_target)? ~ " "* ~ NEWLINE }
+target_qu      = _{ ".." ~ " "+ ~ "_`" ~ !"``" ~ target_name_qu ~ !"``:" ~ "`:" ~ (" " ~ link_target)? ~ " "* ~ NEWLINE }
+target_name_uq =  { ( !("_"|":"|"`"|NEWLINE) ~ ANY )* }
 target_name_qu =  { ( !(":"|"`"|"_>") ~ ANY )* }
 link_target    =  { nonspacechar+ }
+
+// Footnote. A block type. https://docutils.sourceforge.io/docs/ref/rst/restructuredtext.html#footnotes
+footnote       =  { ".." ~ PUSH(" "+) ~ "[" ~ footnote_label ~ "]" ~ " "+ ~ line ~ blank_line* ~ footnote_body? ~ DROP }
+footnote_label =  { "#" ~ (!("]"|NEWLINE) ~ ANY)* | "*" | ASCII_DIGIT+ }
+footnote_body  = _{ PEEK[..-1] ~ DROP ~ PUSH(" "+) ~ hanging_blocks }
 
 // Title. A block type
 title = { title_double | title_single }
@@ -57,7 +65,13 @@ title_single = { line ~ PEEK[..] ~ adornments ~ NEWLINE }
 // Bullet list. A block type.
 bullet_list =  { bullet_item ~ (PEEK[..] ~ bullet_item)* }
 bullet_item =  { bullet_marker ~ PUSH(" "+) ~ line ~ blank_line* ~ blist_body? ~ DROP }
-blist_body  = _{ PEEK[..-1] ~ PUSH(" " ~ POP) ~ hanging_block ~ block* }
+blist_body  = _{ PEEK[..-1] ~ PUSH(" " ~ POP) ~ hanging_blocks }
+
+// Block quote. A block type.
+block_quote         =  { PUSH("  " ~ " "+) ~ block_quote_content ~ DROP }
+block_quote_content = _{ hanging_block ~ (blank_line* ~ !attribution ~ block)* ~ blank_line* ~ attribution? }
+// https://github.com/docutils/docutils/blob/f704fb58904d62bf5c6d7db82a9628f29e4ed246/docutils/docutils/parsers/rst/states.py#L1201
+attribution         =  { PEEK[..] ~ (("--" ~ "-"? ~ !"-") | "\u{2014}") ~ " "* ~ line+ }
 
 // paragraph. A block type.
 paragraph =  { inlines }
@@ -71,7 +85,7 @@ literal_lines      = { literal_line ~ (literal_line_blank* ~ PEEK[..] ~ literal_
 literal_line_blank = { " "* ~ NEWLINE }
 literal_line       = { (!NEWLINE ~ ANY)+ ~ NEWLINE }
 
-/* Directives: http://docutils.sourceforge.net/docs/ref/rst/restructuredtext.html#directives
+/* Directives: https://docutils.sourceforge.net/docs/ref/rst/restructuredtext.html#directives
  * .. name:: arguments ~ :options: ~ blank_line+ ~ content
  * Everything except for the first argument has to be indented
  */
@@ -88,15 +102,16 @@ replace = { ^"replace::" ~ " "* ~ paragraph }
 
 image_directive = _{ ".." ~ PUSH(" "+) ~ image ~ DROP }
 image           =  { ^"image::" ~ line ~ image_opt_block? }
-image_opt_block = _{ PEEK[..-1] ~ PUSH("  " ~ POP) ~ image_option ~ (PEEK[..] ~ image_option)* }
-image_option    =  { ":" ~ image_opt_name ~ ":" ~ line }
+image_opt_block = _{ PEEK[..-1] ~ DROP ~ PUSH(" "+) ~ image_option ~ (PEEK[..] ~ image_option)* }
+image_option    =  { ":" ~ image_opt_name ~ ":" ~ " "* ~ image_opt_val ~ " "* ~ NEWLINE }
+image_opt_val   =  { (!(" "* ~ NEWLINE) ~ ANY)+ }
 image_opt_name  =  { common_opt_name | "alt" | "height" | "width" | "scale" | "align" | "target" }
 
 // Code block. A directive that allows adding a language to a literal block
 
 code_directive = {
     ".." ~ PUSH(" "+) ~ "code" ~ "-block"? ~ "::" ~ (" "+ ~ source)? ~ NEWLINE ~
-    blank_line+ ~ PEEK[..-1] ~ PUSH("  " ~ POP) ~ literal_lines ~ DROP
+    blank_line+ ~ PEEK[..-1] ~ DROP ~ PUSH(" "+) ~ literal_lines ~ DROP
 }
 source = { (!NEWLINE ~ ANY)+ }
 
@@ -104,7 +119,7 @@ source = { (!NEWLINE ~ ANY)+ }
 
 raw_directive = {
     ".." ~ PUSH(" "+) ~ "raw::" ~ " "+ ~ raw_output_format ~ NEWLINE ~
-    blank_line+ ~ PEEK[..-1] ~ PUSH("  " ~ POP) ~ raw_block ~ DROP
+    blank_line+ ~ PEEK[..-1] ~ DROP ~ PUSH(" "+) ~ raw_block ~ DROP
 }
 raw_output_format = { (!NEWLINE ~ ANY)+ }
 raw_block         = { raw_line ~ (raw_line_blank* ~ PEEK[..] ~ raw_line)* }
@@ -114,9 +129,17 @@ raw_line          = { (!NEWLINE ~ ANY)+ ~ NEWLINE }
 // Admonition. A directive. The generic one has a title
 
 admonition         =  { ".." ~ PUSH(" "+) ~ ^"admonition::" ~ line  ~ blank_line* ~ admonition_content? ~ DROP }
-admonition_gen     =  { ".." ~ PUSH(" "+) ~  admonition_type ~ "::" ~ (blank_line | line) ~ blank_line* ~ admonition_content? ~ DROP }
+admonition_gen     =  { ".." ~ PUSH(" "+) ~  admonition_type ~ "::" ~ " "* ~ (blank_line | line) ~ blank_line* ~ admonition_content? ~ DROP }
 admonition_type    =  { ^"attention" | ^"caution" | ^"danger" | ^"error" | ^"hint" | ^"important" | ^"note" | ^"tip" | ^"warning" }
-admonition_content = _{ PEEK[..-1] ~ PUSH("  " ~ POP) ~ hanging_block ~ block* } //TODO: merge with other directives?
+admonition_content = _{ PEEK[..-1] ~ DROP ~ PUSH(" "+) ~ hanging_blocks } //TODO: merge with other directives?
+
+// Block quote directives. The generic one is defined by simply indenting a block
+
+block_quote_directive =  {
+    ".." ~ PUSH(" "+) ~  block_quote_type ~ "::" ~ (blank_line | line) ~ blank_line* ~
+    PEEK[..-1] ~ DROP ~ PUSH(" "+) ~ block_quote_content ~ DROP
+}
+block_quote_type =  { ^"epigraph" | ^"highlights" | ^"pull-quote" }
 
 // Comments.
 
@@ -126,7 +149,7 @@ block_comment = {
         (" "* ~ NEWLINE)+ ~ PUSH(" "+) ~ comment_hanging ~ DROP
         // or with title
     |   PUSH(" "+) ~ comment_line ~
-        (comment_line_blank* ~ PEEK[..-1] ~ PUSH("  " ~ POP) ~ comment_hanging)? ~
+        (comment_line_blank* ~ PEEK[..-1] ~ DROP ~ PUSH(" "+) ~ comment_hanging)? ~
         DROP
         // or empty
     |   " "* ~ NEWLINE
@@ -150,20 +173,19 @@ inlines    = _{ !marker ~ inline+ ~ ( ( ws_newline ~ PEEK[..] ~ !marker ~ inline
 ws_newline =  { NEWLINE }
 inline     = _{ inline_special | str }
 inline_special = _{
-    reference
+    footnote_reference
+    | reference
     | substitution_ref
     | emph_outer
     | strong_outer
     | literal_outer
 //     | ul_or_star_line
 //     | space
-//     | note_reference
-//     | footnote
 //     //| citation
 //     | code
 //     | application_depent
 //     | entity
-//     | escaped_char
+    | escaped_char
 //     | smart
 //     | symbol
 }
@@ -184,10 +206,12 @@ literal_outer = _{ "``" ~ literal ~ "``" }
 literal       =  { (!"``" ~ ANY)+ }
 
 // inline links
+footnote_reference = { "[" ~ footnote_label ~ "]_" }
+
 reference = { reference_target | reference_explicit | reference_auto }
 
 reference_target = { (reference_target_uq ~ "_" | reference_target_qu) ~ !(LETTER|NUMBER) }
-reference_target_uq =  { (!("_"|":"|"`") ~ nonspacechar)+ }
+reference_target_uq =  { (!("_"|":"|"`"|"[") ~ nonspacechar)+ }
 reference_target_qu = { ( !("`"? ~ "`_") ~ "`" ~ !"``" ) ~ reference_text? ~ ("<" ~ reference_bracketed ~ ">")? ~ ( "`" ~ !"``" ) ~ "_" }
 reference_text = { !"<" ~ ( !("`"|"<") ~ ANY )+ }
 reference_bracketed = { url | (target_name_qu ~ "_") | relative_reference }
@@ -419,7 +443,7 @@ marker = _{ (bullet_marker | "..") ~ " " }
 // str = { normal_char+ ~ str_chunk* }
 // str_chunk = _{ (normal_char | "_"+ ~ &alphanumeric)+ }
 
-// escaped_char = { "\\" ~ !NEWLINE ~ ("-" | "\\" | "`" | "|" | "*" | "_" | "{" | "}" | "[" | "]" | "(" | ")" | "#" | "+" | "." | "!" | ">" | "<") }
+escaped_char = { "\\" ~ !NEWLINE ~ ("-" | "\\" | "`" | "|" | "*" | "_" | "{" | "}" | "[" | "]" | "(" | ")" | "#" | "+" | "." | "!" | ">" | "<") }
 
 // entity = { hex_entity | dec_entity | char_entity }
 
@@ -518,8 +542,6 @@ marker = _{ (bullet_marker | "..") ~ " " }
 // double_quote_start = { "\"" }
 // double_quote_end = { "\"" }
 // double_quoted = { double_quote_start ~ ( !double_quote_end ~ inline )+ ~ double_quote_end }
-
-// footnote = { "[#" ~ (!"]" ~ inline)+ ~ "]_" }
 
 // definition = {
 //     &( (!defmark ~ nonspacechar ~ raw_line) ~ blank_line? ~ defmark) ~

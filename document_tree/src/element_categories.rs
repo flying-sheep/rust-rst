@@ -1,7 +1,9 @@
 use std::fmt::{self, Debug, Formatter};
 
+use schemars::JsonSchema;
 use serde_derive::Serialize;
 
+#[allow(clippy::wildcard_imports)]
 use crate::elements::*;
 
 pub trait HasChildren<C> {
@@ -34,17 +36,26 @@ macro_rules! impl_into {
 }
 
 macro_rules! synonymous_enum {
-    ( $subcat:ident : $($supcat:ident),+ ; $midcat:ident : $supsupcat:ident { $($entry:ident),+ $(,)* } ) => {
-        synonymous_enum!($subcat : $( $supcat ),+ , $midcat { $($entry,)* });
+    ( $subcat:ident : $($supcat:ident),+ ; $midcat:ident : $supsupcat:ident {
+        $($(#[$attr:meta])? $entry:ident),+ $(,)*
+    } ) => {
+        synonymous_enum!($subcat : $( $supcat ),+ , $midcat { $($(#[$attr])? $entry,)+ });
         $( impl_into!($midcat::$entry => $supsupcat); )+
     };
-    ( $subcat:ident : $($supcat:ident),+ { $($entry:ident),+ $(,)* } ) => {
-        synonymous_enum!($subcat { $( $entry, )* });
+    ( $subcat:ident : $($supcat:ident),+ {
+        $($(#[$attr:meta])? $entry:ident),+ $(,)*
+    } ) => {
+        synonymous_enum!($subcat { $($(#[$attr])? $entry,)* });
         cartesian!(impl_into, [ $( ($subcat::$entry) ),+ ], [ $($supcat),+ ]);
     };
-    ( $name:ident { $( $entry:ident ),+ $(,)* } ) => {
-        #[derive(PartialEq,Serialize,Clone)]
+    ( $name:ident {
+        $($(#[$attr:meta])? $entry:ident),+ $(,)*
+    } ) => {
+        #[derive(Clone, PartialEq, Serialize, JsonSchema)]
+        #[serde(tag = "type")]
+        #[schemars(_unstable_ref_variants)]
         pub enum $name { $(
+            $(#[$attr])?
             $entry(Box<$entry>),
         )* }
 
@@ -69,9 +80,12 @@ synonymous_enum!(StructuralSubElement {
     Subtitle,
     Decoration,
     Docinfo,
+    #[serde(untagged)]
     SubStructure
 });
-synonymous_enum!(SubStructure: StructuralSubElement { Topic, Sidebar, Transition, Section, BodyElement });
+synonymous_enum!(SubStructure: StructuralSubElement {
+    Topic, Sidebar, Transition, Section, #[serde(untagged)] BodyElement
+});
 synonymous_enum!(BodyElement: SubTopic, SubSidebar, SubBlockQuote, SubFootnote, SubFigure; SubStructure: StructuralSubElement {
     //Simple
     Paragraph, LiteralBlock, DoctestBlock, MathBlock, Rubric, SubstitutionDefinition, Comment, Pending, Target, Raw, Image,
@@ -81,12 +95,36 @@ synonymous_enum!(BodyElement: SubTopic, SubSidebar, SubBlockQuote, SubFootnote, 
     LineBlock, BlockQuote, Admonition, Attention, Hint, Note, Caution, Danger, Error, Important, Tip, Warning, Footnote, Citation, SystemMessage, Figure, Table
 });
 
+impl<'a> TryFrom<&'a StructuralSubElement> for &'a BodyElement {
+    type Error = ();
+
+    fn try_from(value: &'a StructuralSubElement) -> Result<Self, ()> {
+        match value {
+            StructuralSubElement::SubStructure(s) => s.as_ref().try_into(),
+            _ => Err(()),
+        }
+    }
+}
+
+impl<'a> TryFrom<&'a SubStructure> for &'a BodyElement {
+    type Error = ();
+
+    fn try_from(value: &'a SubStructure) -> Result<Self, ()> {
+        match value {
+            SubStructure::BodyElement(s) => Ok(s.as_ref()),
+            _ => Err(()),
+        }
+    }
+}
+
 synonymous_enum!(BibliographicElement {
-    Author,
     Authors,
+    // author info, contained in Authors above:
+    Author,
     Organization,
     Address,
     Contact,
+    // other:
     Version,
     Revision,
     Status,
@@ -171,6 +209,47 @@ synonymous_enum!(SubTableGroup {
     TableHead,
     TableBody
 });
+
+// indirect conversions
+impl From<SubTopic> for SubSidebar {
+    fn from(inner: SubTopic) -> Self {
+        match inner {
+            SubTopic::Title(e) => (*e).into(),
+            SubTopic::BodyElement(e) => (*e).into(),
+        }
+    }
+}
+
+impl From<SubTopic> for StructuralSubElement {
+    fn from(inner: SubTopic) -> Self {
+        match inner {
+            SubTopic::Title(e) => (*e).into(),
+            SubTopic::BodyElement(e) => (*e).into(),
+        }
+    }
+}
+
+impl From<SubSidebar> for StructuralSubElement {
+    fn from(inner: SubSidebar) -> Self {
+        match inner {
+            SubSidebar::Topic(e) => (*e).into(),
+            SubSidebar::Title(e) => (*e).into(),
+            SubSidebar::Subtitle(e) => (*e).into(),
+            SubSidebar::BodyElement(e) => (*e).into(),
+        }
+    }
+}
+
+impl From<AuthorInfo> for BibliographicElement {
+    fn from(inner: AuthorInfo) -> Self {
+        match inner {
+            AuthorInfo::Author(e) => (*e).into(),
+            AuthorInfo::Organization(e) => (*e).into(),
+            AuthorInfo::Address(e) => (*e).into(),
+            AuthorInfo::Contact(e) => (*e).into(),
+        }
+    }
+}
 
 #[cfg(test)]
 mod conversion_tests {
