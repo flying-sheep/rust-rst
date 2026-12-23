@@ -51,8 +51,10 @@ where
     W: Write,
     O: Into<RenderOptions>,
 {
-    let _: RenderOptions = opts.into();
-    serde_xml_rs::to_writer(stream, &document)
+    let opts: RenderOptions = opts.into();
+    serde_xml_rs::SerdeXml::new()
+        .emitter(xml::writer::EmitterConfig::new().write_document_declaration(opts.standalone))
+        .to_writer(stream, &document)
         .map_err(|e| anyhow!("Failed to serialize XML: {e}"))?;
     Ok(())
 }
