@@ -46,12 +46,8 @@ struct Cli {
 fn main() -> Result<()> {
     let args = Cli::parse();
 
-    let level_filter = args
-        .verbosity
-        .log_level()
-        .map_or(log::LevelFilter::Off, |l| l.to_level_filter());
     env_logger::Builder::new()
-        .filter(Some("rst"), level_filter)
+        .filter(Some("rst"), args.verbosity.into())
         .filter(None, log::Level::Warn.to_level_filter())
         .try_init()?;
 
@@ -64,7 +60,7 @@ fn main() -> Result<()> {
             SchemaVersion::Draft2020_12 => SchemaSettings::draft2020_12(),
             SchemaVersion::OpenApi3 => SchemaSettings::openapi3(),
         };
-        render_json_schema_document(stdout, settings, level_filter.to_level().is_some());
+        render_json_schema_document(stdout, settings, !args.verbosity.is_silent());
         return Ok(());
     }
 

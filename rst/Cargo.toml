@@ -14,11 +14,11 @@ repository = 'https://github.com/flying-sheep/rust-rst'
 rst_renderer = { path = '../renderer', version = "0.5.1" }
 rst_parser = { path = '../parser', version = "0.5.1" }
 
-anyhow = '1.0.86'
-clap = { version = '4', features = ['derive'] }
-clap-verbosity-flag = '2.2.1'
-env_logger = '0.11.5'
-log = '0.4.22'
+anyhow = '1.0.105'
+clap = { version = '4.6.10', features = ['derive'] }
+clap-verbosity-flag = '3.0.4'
+env_logger = '0.11.13'
+log = '0.4.35'
 
 [lints]
 workspace = true
