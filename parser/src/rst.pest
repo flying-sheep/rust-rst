@@ -110,7 +110,7 @@ image_opt_name  =  { common_opt_name | "alt" | "height" | "width" | "scale" | "a
 // Code block. A directive that allows adding a language to a literal block
 
 code_directive = {
-    ".." ~ PUSH(" "+) ~ "code" ~ "-block"? ~ "::" ~ (" "+ ~ source)? ~ NEWLINE ~
+    ".." ~ PUSH(" "+) ~ ^"code" ~ ^"-block"? ~ "::" ~ (" "+ ~ source)? ~ NEWLINE ~
     blank_line+ ~ PEEK[..-1] ~ DROP ~ PUSH(" "+) ~ literal_lines ~ DROP
 }
 source = { (!NEWLINE ~ ANY)+ }
@@ -118,7 +118,7 @@ source = { (!NEWLINE ~ ANY)+ }
 // Raw block. A directive
 
 raw_directive = {
-    ".." ~ PUSH(" "+) ~ "raw::" ~ " "+ ~ raw_output_format ~ NEWLINE ~
+    ".." ~ PUSH(" "+) ~ ^"raw::" ~ " "+ ~ raw_output_format ~ NEWLINE ~
     blank_line+ ~ PEEK[..-1] ~ DROP ~ PUSH(" "+) ~ raw_block ~ DROP
 }
 raw_output_format = { (!NEWLINE ~ ANY)+ }
