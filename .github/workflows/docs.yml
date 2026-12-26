@@ -31,12 +31,12 @@ jobs:
         filter: blob:none
     - uses: actions/configure-pages@v6.0.0
     - run: rustup toolchain install nightly --profile minimal && rustup default nightly
-    - uses: taiki-e/install-action@v2.90.18
+    - uses: taiki-e/install-action@v2.91.3
       with:
         tool: just
     - uses: Swatinem/rust-cache@v2.9.3
     - run: just doc
-    - uses: actions/upload-pages-artifact@v5.0.0
+    - uses: actions/upload-pages-artifact@v5.0.1
       with:
         path: target/doc
     - uses: actions/deploy-pages@v5.0.1
