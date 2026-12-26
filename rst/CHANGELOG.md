@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.5](https://github.com/flying-sheep/rust-rst/compare/rst-v0.4.4...rst-v0.4.5) - 2026-12-26
+
+### Added
+
+- render options ([#24](https://github.com/flying-sheep/rust-rst/pull/24))
+
+### Other
+
+- update deps ([#88](https://github.com/flying-sheep/rust-rst/pull/88))
+
 ## [0.4.4](https://github.com/flying-sheep/rust-rst/compare/rst-v0.4.3...rst-v0.4.4) - 2026-12-23
 
 ### Other
