@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.2](https://github.com/flying-sheep/rust-rst/compare/document_tree-v0.5.1...document_tree-v0.5.2) - 2026-12-26
+
+### Other
+
+- update deps ([#88](https://github.com/flying-sheep/rust-rst/pull/88))
+
 ## [0.5.1](https://github.com/flying-sheep/rust-rst/compare/document_tree-v0.5.0...document_tree-v0.5.1) - 2026-12-23
 
 ### Other
