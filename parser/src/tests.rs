@@ -203,7 +203,7 @@ fn admonitions() {
                 paragraph(13, 27, [ str(13, 27) ]),
             ]),
             admonition(28, 73, [
-                line(43, 58, [ str(43, 57) ]),
+                line(44, 58, [ str(44, 57) ]),
                 paragraph(62, 71, [ str(62, 71) ]),
             ]),
             admonition_gen(73, 100, [

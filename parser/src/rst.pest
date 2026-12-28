@@ -128,7 +128,7 @@ raw_line          = { (!NEWLINE ~ ANY)+ ~ NEWLINE }
 
 // Admonition. A directive. The generic one has a title
 
-admonition         =  { ".." ~ PUSH(" "+) ~ ^"admonition::" ~ line  ~ blank_line* ~ admonition_content? ~ DROP }
+admonition         =  { ".." ~ PUSH(" "+) ~ ^"admonition::" ~ " "* ~ line ~ blank_line* ~ admonition_content? ~ DROP }
 admonition_gen     =  { ".." ~ PUSH(" "+) ~  admonition_type ~ "::" ~ " "* ~ (blank_line | line) ~ blank_line* ~ admonition_content? ~ DROP }
 admonition_type    =  { ^"attention" | ^"caution" | ^"danger" | ^"error" | ^"hint" | ^"important" | ^"note" | ^"tip" | ^"warning" }
 admonition_content = _{ PEEK[..-1] ~ DROP ~ PUSH(" "+) ~ hanging_blocks } //TODO: merge with other directives?

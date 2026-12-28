@@ -49,6 +49,7 @@ fn convert_body_elem(pair: Pair<Rule>) -> Result<c::BodyElement> {
         Rule::footnote => convert_footnote(pair)?.into(),
         Rule::substitution_def => convert_substitution_def(pair)?.into(),
         Rule::block_quote_directive => convert_block_quote_directive(pair)?.into(),
+        Rule::admonition => convert_admonition(pair)?.into(),
         Rule::admonition_gen => convert_admonition_gen(pair)?,
         Rule::image => convert_image::<e::Image>(pair)?.into(),
         Rule::bullet_list => convert_bullet_list(pair)?.into(),
@@ -211,6 +212,27 @@ fn parse_scale(pair: &Pair<Rule>) -> Result<u8> {
         };
         Error::new_from_span(var, pair.as_span())
     })?)
+}
+
+fn convert_admonition(pair: Pair<Rule>) -> Result<e::Admonition> {
+    let mut parts = pair.into_inner();
+    let title = parts.next().expect("admonition requires a title line");
+    let mut class = String::from("admonition");
+    for word in title.as_str().split(|c: char| !c.is_alphanumeric()) {
+        if !word.is_empty() {
+            class.push('-');
+            class.push_str(&word.to_lowercase());
+        }
+    }
+
+    let title = e::Title::with_children(convert_inlines(title)?);
+    let mut children = vec![title.into()];
+    for part in parts {
+        children.push(convert_body_elem(part)?.into());
+    }
+    let mut node = e::Admonition::with_children(children);
+    node.classes_mut().push(class);
+    Ok(node)
 }
 
 fn convert_admonition_gen(pair: Pair<Rule>) -> Result<c::BodyElement> {
