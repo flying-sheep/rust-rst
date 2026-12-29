@@ -1,5 +1,5 @@
 use document_tree::{
-    HasChildren, element_categories as c, elements as e, extra_attributes::ExtraAttributes,
+    Element, HasChildren, element_categories as c, elements as e, extra_attributes::ExtraAttributes,
 };
 
 use crate::parse;
@@ -120,4 +120,52 @@ fn test_convert_image_options() {
     assert_eq!(img.extra().alt.as_deref(), Some("some alt"));
     assert_eq!(img.extra().align, Some("left".parse().unwrap()));
     assert_eq!(img.extra().uri, "/path/to/img.jpg".parse().unwrap());
+}
+
+#[test]
+fn convert_directive_names_any_case() {
+    let doctree = parse(
+        "\
+.. NOTE:: Upper case.
+
+.. Warning::
+
+   Mixed case.
+
+.. EPIGRAPH::
+
+   Upper case.
+
+.. CODE:: python
+
+   x = 1
+
+.. Code-Block:: python
+
+   y = 2
+
+.. RAW:: html
+
+   <hr>
+",
+    )
+    .unwrap();
+    let lvl0 = doctree.children();
+    assert_eq!(lvl0.len(), 6, "Should be six directives: {lvl0:?}");
+    let be: Vec<_> = lvl0.iter().map(ssubel_to_body_element).collect();
+    assert!(matches!(be[0], c::BodyElement::Note(_)), "{:?}", be[0]);
+    assert!(matches!(be[1], c::BodyElement::Warning(_)), "{:?}", be[1]);
+    let c::BodyElement::BlockQuote(bq) = be[2] else {
+        panic!("Expected BlockQuote, not {:?}", be[2]);
+    };
+    assert_eq!(bq.classes(), &["epigraph"]);
+    let c::BodyElement::LiteralBlock(code) = be[3] else {
+        panic!("Expected LiteralBlock, not {:?}", be[3]);
+    };
+    assert_eq!(code.classes(), &["code", "python"]);
+    let c::BodyElement::LiteralBlock(code) = be[4] else {
+        panic!("Expected LiteralBlock, not {:?}", be[4]);
+    };
+    assert_eq!(code.classes(), &["code", "python"]);
+    assert!(matches!(be[5], c::BodyElement::Raw(_)), "{:?}", be[5]);
 }

@@ -181,7 +181,8 @@ where
         let mut opt_iter = opt.into_inner();
         let opt_name = opt_iter.next().unwrap();
         let opt_val = opt_iter.next().unwrap();
-        match opt_name.as_str() {
+        // option names are case-insensitive
+        match opt_name.as_str().to_ascii_lowercase().as_str() {
             "class" => image.classes_mut().push(opt_val.as_str().to_owned()),
             "name" => image.names_mut().push(opt_val.as_str().into()),
             "alt" => image.extra_mut().alt = Some(opt_val.as_str().to_owned()),
@@ -223,7 +224,8 @@ fn convert_admonition_gen(pair: Pair<Rule>) -> Result<c::BodyElement> {
             _ => convert_body_elem(p),
         })
         .collect::<Result<_, _>>()?;
-    Ok(match typ {
+    // directive names are case-insensitive
+    Ok(match typ.to_ascii_lowercase().as_str() {
         "attention" => e::Attention::with_children(children).into(),
         "hint" => e::Hint::with_children(children).into(),
         "note" => e::Note::with_children(children).into(),
@@ -269,7 +271,7 @@ fn convert_block_quote_directive(pair: Pair<Rule>) -> Result<e::BlockQuote> {
         .map(convert_block_quote_inner)
         .collect::<Result<_, _>>()?;
     let mut bq = e::BlockQuote::with_children(children);
-    bq.classes_mut().push(typ.to_owned());
+    bq.classes_mut().push(typ.to_ascii_lowercase());
     Ok(bq)
 }
 
