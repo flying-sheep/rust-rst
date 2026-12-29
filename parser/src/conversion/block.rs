@@ -181,7 +181,8 @@ where
         let mut opt_iter = opt.into_inner();
         let opt_name = opt_iter.next().unwrap();
         let opt_val = opt_iter.next().unwrap();
-        match opt_name.as_str() {
+        // option names are case-insensitive
+        match opt_name.as_str().to_ascii_lowercase().as_str() {
             "class" => image.classes_mut().push(opt_val.as_str().to_owned()),
             "name" => image.names_mut().push(opt_val.as_str().into()),
             "alt" => image.extra_mut().alt = Some(opt_val.as_str().to_owned()),

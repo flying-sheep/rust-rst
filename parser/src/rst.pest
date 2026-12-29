@@ -92,7 +92,7 @@ literal_line       = { (!NEWLINE ~ ANY)+ ~ NEWLINE }
 
 
 // Directives with options can have these or specific ones:
-common_opt_name = { "class" | "name" }
+common_opt_name = { ^"class" | ^"name" }
 
 // Replace. A directive only usable in substitutions.
 
@@ -105,7 +105,7 @@ image           =  { ^"image::" ~ line ~ image_opt_block? }
 image_opt_block = _{ PEEK[..-1] ~ DROP ~ PUSH(" "+) ~ image_option ~ (PEEK[..] ~ image_option)* }
 image_option    =  { ":" ~ image_opt_name ~ ":" ~ " "* ~ image_opt_val ~ " "* ~ NEWLINE }
 image_opt_val   =  { (!(" "* ~ NEWLINE) ~ ANY)+ }
-image_opt_name  =  { common_opt_name | "alt" | "height" | "width" | "scale" | "align" | "target" }
+image_opt_name  =  { common_opt_name | ^"alt" | ^"height" | ^"width" | ^"scale" | ^"align" | ^"target" }
 
 // Code block. A directive that allows adding a language to a literal block
 
