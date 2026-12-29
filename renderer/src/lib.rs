@@ -24,11 +24,12 @@ where
     O: Into<RenderOptions>,
 {
     let opts: RenderOptions = opts.into();
+
     if opts.standalone {
-        serde_json::to_writer(stream, &document)?;
+        write_json(stream, &document, opts.pretty)?;
     } else {
         for child in document.children() {
-            serde_json::to_writer(&mut stream, child)?;
+            write_json(&mut stream, child, opts.pretty)?;
             writeln!(stream)?;
         }
     }
@@ -43,12 +44,19 @@ where
 {
     let generator = settings.into_generator();
     let schema = generator.into_root_schema_for::<document_tree::Document>();
-    let w = if pretty {
-        serde_json::to_writer_pretty
+    write_json(stream, &schema, pretty).unwrap();
+}
+
+fn write_json<W, T>(writer: W, value: &T, pretty: bool) -> serde_json::Result<()>
+where
+    W: Write,
+    T: ?Sized + serde::Serialize,
+{
+    if pretty {
+        serde_json::to_writer_pretty(writer, value)
     } else {
-        serde_json::to_writer
-    };
-    w(stream, &schema).unwrap();
+        serde_json::to_writer(writer, value)
+    }
 }
 
 /// Render a document tree as XML.
@@ -64,7 +72,11 @@ where
 {
     let opts: RenderOptions = opts.into();
     serde_xml_rs::SerdeXml::new()
-        .emitter(xml::writer::EmitterConfig::new().write_document_declaration(opts.standalone))
+        .emitter(
+            xml::writer::EmitterConfig::new()
+                .write_document_declaration(opts.standalone)
+                .perform_indent(opts.pretty),
+        )
         .to_writer(stream, &document)
         .map_err(|e| anyhow!("Failed to serialize XML: {e}"))?;
     Ok(())

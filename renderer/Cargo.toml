@@ -14,6 +14,7 @@ repository = 'https://github.com/flying-sheep/rust-rst'
 document_tree = { path = '../document_tree', version = "0.5.1" }
 
 anyhow = '1.0.105'
+serde = '1.0.230'
 serde_json = '1.0.157'
 serde-xml-rs = '0.8.2'
 schemars = "1.2.3"

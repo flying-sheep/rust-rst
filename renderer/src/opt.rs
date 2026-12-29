@@ -23,6 +23,9 @@ pub struct RenderOptions {
     /// Produce a standalone document.
     #[builder(default = true)]
     pub standalone: bool,
+    /// Indent output.
+    #[builder(default = false)]
+    pub pretty: bool,
 }
 
 impl RenderOptionsBuilder {
