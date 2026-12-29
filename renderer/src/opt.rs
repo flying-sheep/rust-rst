@@ -2,6 +2,8 @@ use derive_builder::Builder;
 
 /// Render options for the `render_*` functions.
 #[derive(Builder, Debug, Default, PartialEq, Eq, Hash, Clone)]
+#[cfg_attr(feature = "clap", derive(clap::Parser))]
+#[cfg_attr(feature = "clap", command(next_help_heading = "Rendering"))]
 #[builder(derive(Debug, PartialEq, Eq, Hash))]
 #[builder(build_fn(private, name = "fallible_build"))]
 #[builder_struct_attr(doc = r"Builder for [`RenderOptions`].
@@ -19,12 +21,19 @@ pub struct RenderOptions {
     /// The initial header level.
     /// Currently only respected for HTML output using [`render_html`](crate::render_html).
     #[builder(default = 0)]
+    #[cfg_attr(feature = "clap", arg(long, default_value_t = 0))]
     pub initial_header_level: u8,
     /// Produce a standalone document.
     #[builder(default = true)]
+    #[cfg_attr(feature = "clap", arg(
+        long = "no-standalone",
+        action = clap::ArgAction::SetFalse,
+        help = "Produce a fragment instead of a standalone document",
+    ))]
     pub standalone: bool,
     /// Indent output.
     #[builder(default = false)]
+    #[cfg_attr(feature = "clap", arg(long))]
     pub pretty: bool,
 }
 
