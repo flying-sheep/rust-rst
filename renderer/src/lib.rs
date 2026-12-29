@@ -24,7 +24,6 @@ where
     O: Into<RenderOptions>,
 {
     let opts: RenderOptions = opts.into();
-
     if opts.standalone {
         write_json(stream, &document, opts.pretty)?;
     } else {
@@ -71,12 +70,11 @@ where
     O: Into<RenderOptions>,
 {
     let opts: RenderOptions = opts.into();
+    let cfg = xml::writer::EmitterConfig::new()
+        .write_document_declaration(opts.standalone)
+        .perform_indent(opts.pretty);
     serde_xml_rs::SerdeXml::new()
-        .emitter(
-            xml::writer::EmitterConfig::new()
-                .write_document_declaration(opts.standalone)
-                .perform_indent(opts.pretty),
-        )
+        .emitter(cfg)
         .to_writer(stream, &document)
         .map_err(|e| anyhow!("Failed to serialize XML: {e}"))?;
     Ok(())
