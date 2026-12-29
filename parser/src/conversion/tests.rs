@@ -24,6 +24,22 @@ fn ssubel_to_body_element(ssubel: &c::StructuralSubElement) -> &c::BodyElement {
     }
 }
 
+#[test]
+fn generic_admonition() {
+    for name in ["admonition", "Admonition"] {
+        let doc = parse(&format!(".. {name}:: My Title\n\n   Text.\n")).unwrap();
+        let c::BodyElement::Admonition(node) = ssubel_to_body_element(&doc.children()[0]) else {
+            panic!("expected an admonition");
+        };
+        assert_eq!(node.classes(), &["admonition-my-title"]);
+        let expected: Vec<c::SubTopic> = vec![
+            e::Title::with_children(vec!["My Title".into()]).into(),
+            e::Paragraph::with_children(vec!["Text.".into()]).into(),
+        ];
+        assert_eq!(node.children(), &expected);
+    }
+}
+
 fn body_element_to_image(bodyel: &c::BodyElement) -> &e::Image {
     match bodyel {
         c::BodyElement::Image(i) => i,
