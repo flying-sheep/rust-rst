@@ -181,7 +181,56 @@ impl_html_render_cat!(BodyElement {
     Figure,
     Table
 });
-impl_html_render_simple!(Paragraph => p, MathBlock => math, Rubric => a, Compound => p, Container => div, BulletList => ul, EnumeratedList => ol, DefinitionList => dl, FieldList => dl, OptionList => pre, LineBlock => div, BlockQuote => blockquote, Admonition => aside, Attention => aside, Hint => aside, Note => aside, Caution => aside, Danger => aside, Error => aside, Important => aside, Tip => aside, Warning => aside, Figure => figure);
+impl_html_render_simple!(Paragraph => p, MathBlock => math, Rubric => a, Compound => p, Container => div, BulletList => ul, EnumeratedList => ol, DefinitionList => dl, FieldList => dl, OptionList => pre, LineBlock => div, BlockQuote => blockquote, Figure => figure);
+
+fn write_admonition_start<W: Write>(
+    renderer: &mut HTMLRenderer<W>,
+    typ: Option<&str>,
+    classes: &[String],
+) -> Result<()> {
+    // like docutils: `admonition`, then the specific type, then the element’s own classes
+    let classes: Vec<&str> = ["admonition"]
+        .into_iter()
+        .chain(typ)
+        .chain(classes.iter().map(String::as_str))
+        .collect();
+    write!(renderer.stream, "<aside class=\"{}\">", classes.join(" "))?;
+    Ok(())
+}
+
+impl HTMLRender for e::Admonition {
+    fn render_html<W>(&self, renderer: &mut HTMLRenderer<W>) -> Result<()>
+    where
+        W: Write,
+    {
+        write_admonition_start(renderer, None, self.classes())?;
+        for child in self.children() {
+            match child {
+                // a paragraph like in docutils, not a section heading
+                c::SubTopic::Title(title) => {
+                    write!(renderer.stream, "<p class=\"admonition-title\">")?;
+                    title.children().render_html(renderer)?;
+                    write!(renderer.stream, "</p>")?;
+                }
+                c::SubTopic::BodyElement(elem) => elem.render_html(renderer)?,
+            }
+        }
+        write!(renderer.stream, "</aside>")?;
+        Ok(())
+    }
+}
+
+macro_rules! impl_html_render_admonition {( $($type:ident => $class:literal),+ ) => { $(
+    impl HTMLRender for e::$type {
+        fn render_html<W>(&self, renderer: &mut HTMLRenderer<W>) -> Result<()> where W: Write {
+            write_admonition_start(renderer, Some($class), self.classes())?;
+            self.children().render_html(renderer)?;
+            write!(renderer.stream, "</aside>")?;
+            Ok(())
+        }
+    }
+)+ }}
+impl_html_render_admonition!(Attention => "attention", Hint => "hint", Note => "note", Caution => "caution", Danger => "danger", Error => "error", Important => "important", Tip => "tip", Warning => "warning");
 impl_html_render_simple_nochildren!(Table => table); //TODO: after implementing the table, move it to elems with children
 
 // circumvent E0119

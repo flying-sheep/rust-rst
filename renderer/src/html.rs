@@ -91,7 +91,6 @@ impl HTMLRender for Document {
 //------------\\
 
 //TODO: prettyprint option list
-//TODO: render admonitions: Admonition, Attention, Hint, Note, Caution, Danger, Error, Important, Tip, Warning
 //TODO: properly render tables
 
 //TODO: add reference target: FootnoteReference, CitationReference, TitleReference
