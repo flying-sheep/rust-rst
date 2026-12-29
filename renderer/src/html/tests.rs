@@ -363,6 +363,19 @@ after
     );
 }
 
+#[test]
+fn admonition_title_continued() {
+    check_renders_to(
+        "\
+.. admonition:: Long title
+   continued here
+
+   Body.
+",
+        "<aside class=\"admonition admonition-long-title-continued-here\"><p class=\"admonition-title\">Long title continued here</p><p>Body.</p></aside>",
+    );
+}
+
 /*
 #[test]
 fn test_table() {

@@ -203,12 +203,32 @@ fn admonitions() {
                 paragraph(13, 27, [ str(13, 27) ]),
             ]),
             admonition(28, 73, [
-                line(44, 58, [ str(44, 57) ]),
+                admonition_title(44, 58, [ str(44, 57) ]),
                 paragraph(62, 71, [ str(62, 71) ]),
             ]),
             admonition_gen(73, 100, [
                 admonition_type(76, 82),
                 line(85, 100, [ str(85, 99) ]),
+            ]),
+        ]
+    };
+}
+
+#[test]
+fn admonition_title_continued() {
+    parses_to! {
+        parser: RstParser,
+        input: "\
+.. admonition:: Long title
+   continued here
+
+   Body.
+",
+        rule: Rule::document,
+        tokens: [
+            admonition(0, 55, [
+                admonition_title(16, 45, [ str(16, 26), ws_newline(26, 27), str(30, 44) ]),
+                paragraph(49, 54, [ str(49, 54) ]),
             ]),
         ]
     };
