@@ -134,7 +134,6 @@ synonymous_enum!(BibliographicElement {
 });
 
 synonymous_enum!(TextOrInlineElement {
-    String,
     Emphasis,
     Strong,
     Literal,
@@ -154,7 +153,10 @@ synonymous_enum!(TextOrInlineElement {
     //also have non-inline versions. Inline image is no figure child, inline target has content
     TargetInline,
     RawInline,
-    ImageInline
+    ImageInline,
+    // a plain string can’t hold a `type` tag
+    #[serde(untagged)]
+    String
 });
 
 //--------------\\
