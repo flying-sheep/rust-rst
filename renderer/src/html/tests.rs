@@ -49,6 +49,14 @@ __ http://www.test.com/test_url
 */
 
 #[test]
+fn anonymous_embedded_uri() {
+    check_renders_to(
+        "`one <http://one.org/>`__, `<http://two.org/>`__, and `three <three_>`__.\n\n.. _three: http://three.org/\n",
+        "<p><a href=\"http://one.org/\">one</a>, <a href=\"http://two.org/\">http://two.org/</a>, and <a href=\"http://three.org/\">three</a>.</p>",
+    );
+}
+
+#[test]
 fn two_paragraphs() {
     check_renders_to(
         "One paragraph.\n\nTwo paragraphs.",

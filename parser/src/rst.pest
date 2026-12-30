@@ -212,7 +212,13 @@ reference = { reference_target | reference_explicit | reference_auto }
 
 reference_target = { (reference_target_uq ~ "_" | reference_target_qu) ~ !(LETTER|NUMBER) }
 reference_target_uq =  { (!("_"|":"|"`"|"[") ~ nonspacechar)+ }
-reference_target_qu = { ( !("`"? ~ "`_") ~ "`" ~ !"``" ) ~ reference_text? ~ ("<" ~ reference_bracketed ~ ">")? ~ ( "`" ~ !"``" ) ~ "_" }
+reference_target_qu = {
+    ( !("`"? ~ "`_") ~ "`" ~ !"``" ) ~
+    // two underscores make the reference anonymous
+    ( reference_text? ~ "<" ~ reference_bracketed ~ ">" ~ ( "`" ~ !"``" ) ~ "_"{1, 2}
+    | reference_text? ~ ( "`" ~ !"``" ) ~ "_"
+    )
+}
 reference_text = { !"<" ~ ( !("`"|"<") ~ ANY )+ }
 reference_bracketed = { url | (target_name_qu ~ "_") | relative_reference }
 relative_reference = { (!("`"|">") ~ ANY)+ }
