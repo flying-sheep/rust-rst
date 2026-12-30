@@ -116,7 +116,7 @@ impl Pass1 {
                     .zip(1usize..) // https://github.com/rust-lang/rust/pull/127534
                     .enumerate()
                     .find_map(|(i, (n1, n2))| (n1.get() != n2).then_some(ONE.saturating_add(i)))
-                    .unwrap_or(n)
+                    .unwrap_or(n.saturating_add(1))
             }
             FootnoteType::Symbol => {
                 if cfg!(debug_assertions) {
