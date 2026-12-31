@@ -237,6 +237,36 @@ Paragraph.
 }
 
 #[test]
+fn blockquote_small_indent() {
+    parses_to! {
+        parser: RstParser,
+        input: "\
+Paragraph.
+
+  Two spaces.
+
+Paragraph.
+
+ One space.
+
+ Still quoted.
+",
+        rule: Rule::document,
+        tokens: [
+            paragraph(0, 10, [ str(0, 10) ]),
+            block_quote(12, 27, [
+                paragraph(14, 25, [ str(14, 25) ]),
+            ]),
+            paragraph(27, 37, [ str(27, 37) ]),
+            block_quote(39, 67, [
+                paragraph(40, 50, [ str(40, 50) ]),
+                paragraph(53, 66, [ str(53, 66) ]),
+            ]),
+        ]
+    };
+}
+
+#[test]
 fn blockquote_fake_attribution() {
     parses_to! {
         parser: RstParser,
