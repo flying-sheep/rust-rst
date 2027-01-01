@@ -81,6 +81,14 @@ reference and the target.</p>\
 }
 
 #[test]
+fn reference_name_normalization() {
+    check_renders_to(
+        "Foo_, `foo  BAR`_, and `foo\nbar`_\n\n.. _foo: http://foo.org/\n.. _Foo Bar: http://foobar.org/\n",
+        "<p><a href=\"http://foo.org/\">Foo</a>, <a href=\"http://foobar.org/\">foo  BAR</a>, and <a href=\"http://foobar.org/\">foo\nbar</a></p>",
+    );
+}
+
+#[test]
 fn standalone_hyperlinks() {
     check_renders_to(
         "\
