@@ -274,9 +274,9 @@ Paragraph.
         rule: Rule::document,
         tokens: [
             paragraph(0, 10, [ str(0, 10) ]),
-            block_quote(12, 47, [
+            block_quote(12, 46, [
                 paragraph(15, 27, [ str(15, 27) ]),
-                attribution(29, 47, [ str(35, 46) ]),
+                attribution(29, 46, [ str(35, 46) ]),
             ]),
             paragraph(48, 58, [ str(48, 58) ]),
         ]
@@ -358,13 +358,13 @@ Paragraph.
         rule: Rule::document,
         tokens: [
             paragraph(0, 10, [ str(0, 10) ]),
-            block_quote(12, 51, [
+            block_quote(12, 50, [
                 paragraph(15, 29, [ str(15, 29) ]),
-                attribution(31, 51, [ str(37, 50) ]),
+                attribution(31, 50, [ str(37, 50) ]),
             ]),
-            block_quote(52, 90, [
+            block_quote(52, 89, [
                 paragraph(55, 69, [ str(55, 69) ]),
-                attribution(71, 90, [ str(76, 89) ]),
+                attribution(71, 89, [ str(76, 89) ]),
             ]),
             paragraph(91, 101, [ str(91, 101) ]),
         ]
@@ -613,7 +613,7 @@ subst| too
                 substitution_name(79, 85),
                 replace(87, 123, [ paragraph(97, 123, [
                     str(97, 108), ws_newline(108, 109),
-                    str(110, 122),
+                    str(112, 122),
                 ]) ]),
             ]),
         ]
