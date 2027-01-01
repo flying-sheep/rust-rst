@@ -346,6 +346,30 @@ Second detail
 }
 
 #[test]
+fn named_footnote_references() {
+    check_renders_to(
+        "[#B]_ [#a]_\n\n.. [33] Other\n.. [#A] A\n.. [#b] B\n",
+        "<p><sup id=\"footnote-reference-1\" class=\"footnote-reference\"><a href=\"#b\">[2]</a></sup> <sup id=\"footnote-reference-2\" class=\"footnote-reference\"><a href=\"#a\">[1]</a></sup></p>\n<ol class=\"footnotes\">\n<li id=\"footnote-1\" value=\"33\"><span class=\"backrefs\">()&nbsp;</span><p>Other</p></li>\n<li id=\"a\" value=\"1\"><span class=\"backrefs\">(<a href=\"#footnote-reference-2\">1</a>)&nbsp;</span><p>A</p></li>\n<li id=\"b\" value=\"2\"><span class=\"backrefs\">(<a href=\"#footnote-reference-1\">1</a>)&nbsp;</span><p>B</p></li>\n</ol>",
+    );
+}
+
+#[test]
+fn repeated_footnote_reference() {
+    check_renders_to(
+        "[#a]_ [#a]_ [#a]_ [#a]_ [#a]_ [#a]_ [#a]_ [#a]_ [#a]_ [#a]_ [#a]_\n\n.. [#a] A\n",
+        "<p><sup id=\"footnote-reference-1\" class=\"footnote-reference\"><a href=\"#a\">[1]</a></sup> <sup id=\"footnote-reference-2\" class=\"footnote-reference\"><a href=\"#a\">[1]</a></sup> <sup id=\"footnote-reference-3\" class=\"footnote-reference\"><a href=\"#a\">[1]</a></sup> <sup id=\"footnote-reference-4\" class=\"footnote-reference\"><a href=\"#a\">[1]</a></sup> <sup id=\"footnote-reference-5\" class=\"footnote-reference\"><a href=\"#a\">[1]</a></sup> <sup id=\"footnote-reference-6\" class=\"footnote-reference\"><a href=\"#a\">[1]</a></sup> <sup id=\"footnote-reference-7\" class=\"footnote-reference\"><a href=\"#a\">[1]</a></sup> <sup id=\"footnote-reference-8\" class=\"footnote-reference\"><a href=\"#a\">[1]</a></sup> <sup id=\"footnote-reference-9\" class=\"footnote-reference\"><a href=\"#a\">[1]</a></sup> <sup id=\"footnote-reference-10\" class=\"footnote-reference\"><a href=\"#a\">[1]</a></sup> <sup id=\"footnote-reference-11\" class=\"footnote-reference\"><a href=\"#a\">[1]</a></sup></p>\n<ol class=\"footnotes\">\n<li id=\"a\" value=\"1\"><span class=\"backrefs\">(<a href=\"#footnote-reference-1\">1</a><a href=\"#footnote-reference-2\">2</a><a href=\"#footnote-reference-3\">3</a><a href=\"#footnote-reference-4\">4</a><a href=\"#footnote-reference-5\">5</a><a href=\"#footnote-reference-6\">6</a><a href=\"#footnote-reference-7\">7</a><a href=\"#footnote-reference-8\">8</a><a href=\"#footnote-reference-9\">9</a><a href=\"#footnote-reference-10\">10</a><a href=\"#footnote-reference-11\">11</a>)&nbsp;</span><p>A</p></li>\n</ol>",
+    );
+}
+
+#[test]
+fn undefined_footnote_references() {
+    check_renders_to(
+        "[1]_ [#]_ [#a]_ [*]_",
+        "<p><span class=\"problematic\">[1]_</span> <span class=\"problematic\">[#]_</span> <span class=\"problematic\">[#a]_</span> <span class=\"problematic\">[*]_</span></p>",
+    );
+}
+
+#[test]
 fn bullet_list() {
     check_renders_to(
         "\

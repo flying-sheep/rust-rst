@@ -154,11 +154,10 @@ fn convert_footnote_reference(pair: Pair<Rule>) -> e::FootnoteReference {
     let label = pair.into_inner().next().unwrap().as_str();
 
     let mut fr = e::FootnoteReference::default();
-    if label.len() > 1 {
-        let name = whitespace_normalize_name(&label[1..]);
-        fr.names_mut().push(at::NameToken(name));
-    }
     fr.extra_mut().auto = label.chars().next().unwrap().try_into().ok();
+    if fr.extra().auto == Some(at::FootnoteType::Number) && label.len() > 1 {
+        fr.names_mut().push(fully_normalize_name(&label[1..]));
+    }
     if !fr.is_auto() {
         fr.children_mut().push(label.into());
     }

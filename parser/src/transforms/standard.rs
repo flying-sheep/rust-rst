@@ -47,7 +47,7 @@ use document_tree::{
     extra_attributes::{ExtraAttributes, FootnoteTypeExt},
     url::Url,
 };
-use linearize::{Linearize, StaticMap};
+use linearize::StaticMap;
 
 use super::{Transform, Visit};
 use crate::conversion::fully_normalize_name;
@@ -91,8 +91,8 @@ struct Pass1 {
     /// Symbol ones can only be in order, so `_.values().sort() == 1..=_.len()`
     /// Number ones can have gaps due to explicitly numbered ones.
     footnotes: StaticMap<FootnoteType, HashMap<ID, NonZero<usize>>>,
-    /// Numbers of auto-nubered footnotes in order of appearance.
-    auto_numbered_footnotes: StaticMap<AutoNumberedFootnoteType, Vec<NonZero<usize>>>,
+    /// Numbers of anonymous auto-numbered footnotes in order of appearance.
+    anon_numbered_footnotes: Vec<NonZero<usize>>,
     /// Number of encountered anonymous footnotes. Only used for ID generation.
     n_anon_footnotes: usize,
     /// Number of encountered footnote references. Only used for ID generation.
@@ -132,22 +132,6 @@ impl Pass1 {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Linearize)]
-enum AutoNumberedFootnoteType {
-    Anomymous,
-    Named,
-}
-
-impl AutoNumberedFootnoteType {
-    fn from_names(names: &[NameToken]) -> Self {
-        if names.is_empty() {
-            Self::Anomymous
-        } else {
-            Self::Named
-        }
-    }
-}
-
 impl Transform for Pass1 {
     /// Add (auto-)id and running count to “ids” of footnotes
     fn transform_footnote(&mut self, mut e: e::Footnote) -> impl Iterator<Item = c::BodyElement> {
@@ -178,10 +162,9 @@ impl Transform for Pass1 {
         // Add footnote to the correct mapping
         self.footnotes[e.footnote_type()].insert(id.clone(), n);
 
-        // Keep track of named vs anonymous footnotes for auto-numbering refs later
-        if matches!(e.extra().auto, Some(FootnoteType::Number)) {
-            let t = AutoNumberedFootnoteType::from_names(e.names());
-            self.auto_numbered_footnotes[t].push(n);
+        // Keep track of anonymous footnotes for auto-numbering refs later
+        if matches!(e.extra().auto, Some(FootnoteType::Number)) && e.names().is_empty() {
+            self.anon_numbered_footnotes.push(n);
         }
 
         // Standard transform
@@ -225,8 +208,8 @@ struct Pass2<'p1> {
     footnote_refs: StaticMap<FootnoteType, HashMap<ID, NonZero<usize>>>,
     /// Number of symbol footnote references.
     n_symbol_footnote_refs: usize,
-    /// Number of auto-numbered footnote references.
-    n_auto_num_footnote_refs: StaticMap<AutoNumberedFootnoteType, usize>,
+    /// Number of anonymous auto-numbered footnote references.
+    n_anon_num_footnote_refs: usize,
 }
 impl<'p1> From<&'p1 Pass1> for Pass2<'p1> {
     fn from(pass1: &'p1 Pass1) -> Self {
@@ -237,7 +220,7 @@ impl<'p1> From<&'p1 Pass1> for Pass2<'p1> {
             normalized_substitutions: HashMap::new(),
             footnote_refs: StaticMap::default(),
             n_symbol_footnote_refs: 0,
-            n_auto_num_footnote_refs: StaticMap::default(),
+            n_anon_num_footnote_refs: 0,
         }
     }
 }
@@ -280,17 +263,33 @@ impl<'tree> Visit<'tree> for Pass2<'_> {
         let n = match e.extra().auto {
             Some(FootnoteType::Symbol) => {
                 self.n_symbol_footnote_refs += 1;
-                NonZero::new(self.n_symbol_footnote_refs).unwrap()
+                NonZero::new(self.n_symbol_footnote_refs)
             }
             Some(FootnoteType::Number) => {
-                let t = AutoNumberedFootnoteType::from_names(e.names());
-                self.n_auto_num_footnote_refs[t] += 1;
-                self.pass1.auto_numbered_footnotes[t][self.n_auto_num_footnote_refs[t] - 1]
+                if let Some(name) = e.names().first() {
+                    self.pass1.footnotes[FootnoteType::Number]
+                        .get(&name.0.as_str().into())
+                        .copied()
+                } else {
+                    self.n_anon_num_footnote_refs += 1;
+                    self.pass1
+                        .anon_numbered_footnotes
+                        .get(self.n_anon_num_footnote_refs - 1)
+                        .copied()
+                }
             }
-            None => e.get_label().unwrap().parse().unwrap(),
-        };
+            None => e.get_label().unwrap().parse().ok(),
+        }
+        // Without a footnote to point to, pass 3 marks the reference as problematic.
+        .filter(|n| {
+            self.pass1.footnotes[e.footnote_type()]
+                .values()
+                .any(|n2| n == n2)
+        });
 
-        self.footnote_refs[e.footnote_type()].insert(id.clone(), n);
+        if let Some(n) = n {
+            self.footnote_refs[e.footnote_type()].insert(id.clone(), n);
+        }
 
         for c in e.children() {
             self.visit_text_or_inline_element(c);
@@ -413,11 +412,14 @@ impl Transform for Pass3<'_> {
         }
 
         // backrefs
-        e.extra_mut().backrefs = self.0.footnote_refs[e.footnote_type()]
+        let mut backrefs: Vec<_> = self.0.footnote_refs[e.footnote_type()]
             .iter()
             .filter(|&(_, num2)| num == num2)
             .map(|(refid, _)| refid.clone())
             .collect();
+        // In order of appearance: the IDs only differ in their running count.
+        backrefs.sort_by(|a, b| (a.0.len(), &a.0).cmp(&(b.0.len(), &b.0)));
+        e.extra_mut().backrefs = backrefs;
 
         // standard transform
         self.transform_children(&mut e, Self::transform_sub_footnote);
@@ -430,7 +432,17 @@ impl Transform for Pass3<'_> {
         // TODO: dedupe
         // https://docutils.sourceforge.io/docs/ref/doctree.html#footnote-reference
         let refid = e.ids().first().unwrap();
-        let n = self.0.footnote_refs[e.footnote_type()].get(refid).unwrap();
+        let Some(n) = self.0.footnote_refs[e.footnote_type()].get(refid) else {
+            // Unknown target name (level 3 system message).
+            let name = e.names().first().map_or("", |name| name.0.as_str());
+            let label = match e.extra().auto {
+                Some(FootnoteType::Number) => format!("#{name}"),
+                Some(FootnoteType::Symbol) => "*".to_owned(),
+                None => e.get_label().unwrap().to_owned(),
+            };
+            let text = format!("[{label}]_");
+            return once(e::Problematic::with_children(vec![text.into()]).into());
+        };
 
         // get referenced footnote ID
         e.extra_mut().refid = self.0.pass1.footnotes[e.footnote_type()]
