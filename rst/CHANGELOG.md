@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.5](https://github.com/flying-sheep/rust-rst/compare/rst-v0.4.4...rst-v0.4.5) - 2027-01-01
+
+### Added
+
+- add rendering options to CLI (+`pretty` option) ([#96](https://github.com/flying-sheep/rust-rst/pull/96))
+- render options ([#24](https://github.com/flying-sheep/rust-rst/pull/24))
+
+### Fixed
+
+- keep joined: multiline admonition titles, list items, … ([#98](https://github.com/flying-sheep/rust-rst/pull/98))
+
+### Other
+
+- update deps ([#88](https://github.com/flying-sheep/rust-rst/pull/88))
+
 ## [0.4.4](https://github.com/flying-sheep/rust-rst/compare/rst-v0.4.3...rst-v0.4.4) - 2026-12-23
 
 ### Other

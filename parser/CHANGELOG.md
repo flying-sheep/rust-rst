@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.2](https://github.com/flying-sheep/rust-rst/compare/rst_parser-v0.5.1...rst_parser-v0.5.2) - 2027-01-01
+
+### Fixed
+
+- *(parser)* resolve named footnote references by name ([#103](https://github.com/flying-sheep/rust-rst/pull/103))
+- *(parser)* match reference names regardless of case and whitespace ([#104](https://github.com/flying-sheep/rust-rst/pull/104))
+- *(parser)* accept two underscores after an embedded URI ([#105](https://github.com/flying-sheep/rust-rst/pull/105))
+- *(parser)* give each auto-numbered footnote its own number ([#102](https://github.com/flying-sheep/rust-rst/pull/102))
+- keep joined: multiline admonition titles, list items, … ([#98](https://github.com/flying-sheep/rust-rst/pull/98))
+- *(parser)* accept block quotes indented by 1 or 2 spaces ([#108](https://github.com/flying-sheep/rust-rst/pull/108))
+- handle attributions in block quotes ([#106](https://github.com/flying-sheep/rust-rst/pull/106))
+- *(parser)* convert generic admonitions with a title and body ([#92](https://github.com/flying-sheep/rust-rst/pull/92))
+- accept directives and options case-insensitively ([#93](https://github.com/flying-sheep/rust-rst/pull/93))
+
+### Other
+
+- update deps ([#88](https://github.com/flying-sheep/rust-rst/pull/88))
+
 ## [0.5.1](https://github.com/flying-sheep/rust-rst/compare/rst_parser-v0.5.0...rst_parser-v0.5.1) - 2026-12-23
 
 ### Fixed
