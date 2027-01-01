@@ -129,6 +129,18 @@ hello ``foo.map(|world| world + 42)``
 }
 
 #[test]
+fn auto_numbered_footnotes() {
+    check_renders_to(
+        "[#]_ [#]_ [#]_\n\n.. [#] One\n.. [#] Two\n.. [#] Three\n",
+        "<p><sup id=\"footnote-reference-1\" class=\"footnote-reference\"><a href=\"#footnote-1\">[1]</a></sup> <sup id=\"footnote-reference-2\" class=\"footnote-reference\"><a href=\"#footnote-2\">[2]</a></sup> <sup id=\"footnote-reference-3\" class=\"footnote-reference\"><a href=\"#footnote-3\">[3]</a></sup></p>\n<ol class=\"footnotes\">\n<li id=\"footnote-1\" value=\"1\"><span class=\"backrefs\">(<a href=\"#footnote-reference-1\">1</a>)&nbsp;</span><p>One</p></li>\n<li id=\"footnote-2\" value=\"2\"><span class=\"backrefs\">(<a href=\"#footnote-reference-2\">1</a>)&nbsp;</span><p>Two</p></li>\n<li id=\"footnote-3\" value=\"3\"><span class=\"backrefs\">(<a href=\"#footnote-reference-3\">1</a>)&nbsp;</span><p>Three</p></li>\n</ol>",
+    );
+    check_renders_to(
+        "[1]_ [#]_\n\n.. [1] One\n.. [#] Two\n",
+        "<p><sup id=\"footnote-reference-1\" class=\"footnote-reference\"><a href=\"#footnote-1\">[1]</a></sup> <sup id=\"footnote-reference-2\" class=\"footnote-reference\"><a href=\"#footnote-2\">[2]</a></sup></p>\n<ol class=\"footnotes\">\n<li id=\"footnote-1\" value=\"1\"><span class=\"backrefs\">(<a href=\"#footnote-reference-1\">1</a>)&nbsp;</span><p>One</p></li>\n<li id=\"footnote-2\" value=\"2\"><span class=\"backrefs\">(<a href=\"#footnote-reference-2\">1</a>)&nbsp;</span><p>Two</p></li>\n</ol>",
+    );
+}
+
+#[test]
 fn footnote() {
     // TODO: reference resolution
     // TODO: auto-numbering over separate blocks
