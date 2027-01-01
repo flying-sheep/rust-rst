@@ -185,3 +185,48 @@ fn convert_directive_names_any_case() {
     assert_eq!(code.classes(), &["code", "python"]);
     assert!(matches!(be[5], c::BodyElement::Raw(_)), "{:?}", be[5]);
 }
+
+fn attribution(rst: &str) -> e::Attribution {
+    let doctree = parse(rst).unwrap();
+    let be = ssubel_to_body_element(doctree.children().last().unwrap());
+    let c::BodyElement::BlockQuote(bq) = be else {
+        panic!("Expected BlockQuote, not {be:?}");
+    };
+    let [
+        c::SubBlockQuote::BodyElement(_),
+        c::SubBlockQuote::Attribution(a),
+    ] = &bq.children()[..]
+    else {
+        panic!("Expected a paragraph and an attribution, not {bq:?}");
+    };
+    *a.clone()
+}
+
+#[test]
+fn convert_attribution() {
+    for dash in ["--", "---", "\u{2014}", "-- "] {
+        let a = attribution(&format!("Para.\n\n   Quoted text.\n\n   {dash}Name\n"));
+        assert_eq!(a.children(), &["Name".into()], "{dash:?}");
+    }
+    for typ in ["epigraph", "highlights", "pull-quote"] {
+        let a = attribution(&format!(".. {typ}::\n\n   Quoted text.\n\n   -- Name\n"));
+        assert_eq!(a.children(), &["Name".into()], "{typ}");
+    }
+}
+
+#[test]
+fn convert_attribution_multiline() {
+    for indent in ["   ", "      "] {
+        let a = attribution(&format!(
+            "Para.\n\n   Quoted text.\n\n   -- *Name*,\n{indent}Some *Book*\n"
+        ));
+        let expected: Vec<c::TextOrInlineElement> = vec![
+            e::Emphasis::with_children(vec!["Name".into()]).into(),
+            ",".into(),
+            " ".into(),
+            "Some ".into(),
+            e::Emphasis::with_children(vec!["Book".into()]).into(),
+        ];
+        assert_eq!(a.children(), &expected, "{indent:?}");
+    }
+}
