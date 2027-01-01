@@ -299,27 +299,10 @@ fn convert_block_quote_directive(pair: Pair<Rule>) -> Result<e::BlockQuote> {
 
 fn convert_block_quote_inner(pair: Pair<Rule>) -> Result<c::SubBlockQuote> {
     Ok(if pair.as_rule() == Rule::attribution {
-        convert_attribution(pair)?.into()
+        e::Attribution::with_children(convert_inlines(pair)?).into()
     } else {
         convert_body_elem(pair)?.into()
     })
-}
-
-fn convert_attribution(pair: Pair<Rule>) -> Result<e::Attribution> {
-    let mut children = vec![];
-    for line in pair.into_inner() {
-        let mut inlines = convert_inlines(line)?;
-        if !children.is_empty() {
-            children.push(" ".to_owned().into());
-            // The text of a continuation line starts with its indentation
-            if let Some(c::TextOrInlineElement::String(text)) = inlines.first_mut() {
-                let indent = text.len() - text.trim_start().len();
-                text.drain(..indent);
-            }
-        }
-        children.extend(inlines);
-    }
-    Ok(e::Attribution::with_children(children))
 }
 
 fn convert_literal_block(pair: Pair<Rule>) -> e::LiteralBlock {
