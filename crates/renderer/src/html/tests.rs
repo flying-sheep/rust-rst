@@ -422,9 +422,9 @@ fn admonition_nested() {
 after
 ",
         "\
-<aside class=\"admonition note\">
+<aside class=\"admonition note\"><p class=\"admonition-title\">Note!</p>
 <p><em>outer</em></p>
-<aside class=\"admonition warning\"><p>inner, 1-space relative indent</p></aside>
+<aside class=\"admonition warning\"><p class=\"admonition-title\">Warning!</p><p>inner, 1-space relative indent</p></aside>
 <p>outer para</p>
 <aside class=\"admonition admonition-some-title\"><p class=\"admonition-title\">Some <em>Title</em></p><p>generic</p></aside>
 </aside>
