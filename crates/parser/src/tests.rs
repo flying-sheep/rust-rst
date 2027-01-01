@@ -43,6 +43,22 @@ fn emph() {
     };
 }
 
+#[test]
+fn no_markup_inside_words() {
+    parses_to! {
+        parser: RstParser,
+        input: "2*3*4 a**b**c d``e``f *g*h **i**j ``k``l (*m*)\n",
+        rule: Rule::paragraph,
+        tokens: [
+            paragraph(0, 46, [
+                str(0, 42),
+                emph(43, 44, [str_nested(43, 44)]),
+                str(45, 46),
+            ])
+        ]
+    };
+}
+
 // TODO: escaped chars
 
 #[test]
