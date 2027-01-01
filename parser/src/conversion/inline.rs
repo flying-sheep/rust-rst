@@ -8,7 +8,7 @@ use document_tree::{
     url::Url,
 };
 
-use super::whitespace_normalize_name;
+use super::{fully_normalize_name, whitespace_normalize_name};
 use crate::pest_rst::Rule;
 
 pub fn convert_inline(pair: Pair<Rule>) -> Result<c::TextOrInlineElement> {
@@ -49,7 +49,7 @@ fn convert_reference_target(concrete: Pair<'_, Rule>) -> Result<e::Reference> {
                 name: Some(rt_inner.as_str().into()),
                 refuri: None,
                 refid: None,
-                refname: vec![rt_inner.as_str().into()],
+                refname: vec![fully_normalize_name(rt_inner.as_str())],
             },
             vec![rt_inner.as_str().into()],
         ),
@@ -86,20 +86,23 @@ fn convert_reference_target(concrete: Pair<'_, Rule>) -> Result<e::Reference> {
                             } else if inner.as_str().ends_with('_') {
                                 // like target_name_qu (minus the final underscore)
                                 let full_str = inner.as_str();
-                                (None, vec![full_str[0..full_str.len() - 1].into()])
+                                (
+                                    None,
+                                    vec![fully_normalize_name(&full_str[0..full_str.len() - 1])],
+                                )
                             } else {
                                 // like relative_reference
                                 (Some(Url::parse_relative(inner.as_str())?), Vec::new())
                             }
                         }
-                        Rule::target_name_qu => (None, vec![inner.as_str().into()]),
+                        Rule::target_name_qu => (None, vec![fully_normalize_name(inner.as_str())]),
                         Rule::relative_reference => {
                             (Some(Url::parse_relative(inner.as_str())?), Vec::new())
                         }
                         _ => unreachable!(),
                     }
                 } else {
-                    (None, vec![trimmed_text.into()])
+                    (None, vec![fully_normalize_name(trimmed_text)])
                 };
             e::Reference::new(
                 CommonAttributes::default(),

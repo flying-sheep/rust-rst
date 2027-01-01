@@ -6,7 +6,7 @@ use document_tree::{
     elements as e, extra_attributes as a,
 };
 
-use super::{inline::convert_inlines, whitespace_normalize_name};
+use super::{fully_normalize_name, inline::convert_inlines, whitespace_normalize_name};
 use crate::{pair_ext_parse::PairExt, pest_rst::Rule};
 
 #[derive(PartialEq)]
@@ -109,7 +109,7 @@ fn convert_target(pair: Pair<Rule>) -> Result<e::Target> {
         match p.as_rule() {
             Rule::target_name_uq | Rule::target_name_qu => {
                 elem.ids_mut().push(p.as_str().into());
-                elem.names_mut().push(p.as_str().into());
+                elem.names_mut().push(fully_normalize_name(p.as_str()));
             }
             // TODO: also handle non-urls
             Rule::link_target => elem.extra_mut().refuri = Some(p.parse()?),
