@@ -38,7 +38,8 @@ fn test_render_json_text() {
 fn test_render_xml_text() {
     let mut s = Vec::new();
     render_xml(&doc_with_text(), &mut s, false).unwrap();
-    assert_eq!( // changes here are expected, TODO: actually useful docutils-compatible XML output
+    assert_eq!(
+        // changes here are expected, TODO: actually useful docutils-compatible XML output
         std::str::from_utf8(&s).unwrap(),
         "<Document><children><type>Paragraph</type><children>a </children>\
         <children><type>Emphasis</type><children>b</children></children></children></Document>"
