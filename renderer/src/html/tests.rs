@@ -348,7 +348,7 @@ Second detail
 #[test]
 fn named_footnote_references() {
     check_renders_to(
-        "[#b]_ [#a]_\n\n.. [33] Other\n.. [#a] A\n.. [#b] B\n",
+        "[#B]_ [#a]_\n\n.. [33] Other\n.. [#A] A\n.. [#b] B\n",
         "<p><sup id=\"footnote-reference-1\" class=\"footnote-reference\"><a href=\"#b\">[2]</a></sup> <sup id=\"footnote-reference-2\" class=\"footnote-reference\"><a href=\"#a\">[1]</a></sup></p>\n<ol class=\"footnotes\">\n<li id=\"footnote-1\" value=\"33\"><span class=\"backrefs\">()&nbsp;</span><p>Other</p></li>\n<li id=\"a\" value=\"1\"><span class=\"backrefs\">(<a href=\"#footnote-reference-2\">1</a>)&nbsp;</span><p>A</p></li>\n<li id=\"b\" value=\"2\"><span class=\"backrefs\">(<a href=\"#footnote-reference-1\">1</a>)&nbsp;</span><p>B</p></li>\n</ol>",
     );
 }

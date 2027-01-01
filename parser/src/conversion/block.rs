@@ -133,8 +133,7 @@ fn convert_footnote(pair: Pair<Rule>) -> Result<e::Footnote> {
     match footnote.extra().auto {
         Some(at::FootnoteType::Number) => {
             if label.len() > 1 {
-                let name = whitespace_normalize_name(&label[1..]);
-                footnote.names_mut().push(at::NameToken(name));
+                footnote.names_mut().push(fully_normalize_name(&label[1..]));
             }
         }
         Some(at::FootnoteType::Symbol) => {}
