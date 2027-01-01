@@ -198,6 +198,16 @@ fn write_admonition_start<W: Write>(
     Ok(())
 }
 
+fn write_admonition_header<W: Write, R: HTMLRender + ?Sized>(
+    renderer: &mut HTMLRenderer<W>,
+    title: &R,
+) -> Result<()> {
+    write!(renderer.stream, "<p class=\"admonition-title\">")?;
+    title.render_html(renderer)?;
+    write!(renderer.stream, "</p>")?;
+    Ok(())
+}
+
 impl HTMLRender for e::Admonition {
     fn render_html<W>(&self, renderer: &mut HTMLRenderer<W>) -> Result<()>
     where
@@ -206,11 +216,8 @@ impl HTMLRender for e::Admonition {
         write_admonition_start(renderer, None, self.classes())?;
         for child in self.children() {
             match child {
-                // a paragraph like in docutils, not a section heading
                 c::SubTopic::Title(title) => {
-                    write!(renderer.stream, "<p class=\"admonition-title\">")?;
-                    title.children().render_html(renderer)?;
-                    write!(renderer.stream, "</p>")?;
+                    write_admonition_header(renderer, title.children().as_slice())?;
                 }
                 c::SubTopic::BodyElement(elem) => elem.render_html(renderer)?,
             }
@@ -224,6 +231,7 @@ macro_rules! impl_html_render_admonition {( $($type:ident => $class:literal),+ )
     impl HTMLRender for e::$type {
         fn render_html<W>(&self, renderer: &mut HTMLRenderer<W>) -> Result<()> where W: Write {
             write_admonition_start(renderer, Some($class), self.classes())?;
+            write_admonition_header(renderer, &c::TextOrInlineElement::from($class))?;
             self.children().render_html(renderer)?;
             write!(renderer.stream, "</aside>")?;
             Ok(())
