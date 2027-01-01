@@ -86,8 +86,5 @@ fn preprocess_content(file: Option<&str>) -> Result<String, clap::Error> {
         stdin
     };
     content = content.replace('\t', " ".repeat(8).as_ref());
-    if !content.ends_with('\n') {
-        content.push('\n');
-    }
     Ok(content)
 }

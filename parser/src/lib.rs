@@ -20,7 +20,13 @@ use self::transforms::standard_transform;
 /// # Errors
 /// Returns an error if parsing fails.
 pub fn parse_only(source: &str) -> Result<Document> {
-    let pairs = RstParser::parse(Rule::document, source)?;
+    // The grammar expects every line to end in a newline
+    let source = if source.ends_with('\n') {
+        source.into()
+    } else {
+        std::borrow::Cow::Owned(format!("{source}\n"))
+    };
+    let pairs = RstParser::parse(Rule::document, &source)?;
     convert_document(pairs)
 }
 
