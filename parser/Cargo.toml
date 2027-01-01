@@ -15,7 +15,7 @@ document_tree = { path = '../document_tree', version = "0.5.1" }
 
 anyhow = '1.0.105'
 pest = '2.9.7'
-pest_derive = '2.9.7'
+pest_derive = { version = '2.9.7', features = ['grammar-extras'] }  # for PUSH_LITERAL
 linearize = { version = "0.1.8", features = ["derive"] }
 
 [lints]

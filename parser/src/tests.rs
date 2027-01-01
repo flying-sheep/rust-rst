@@ -114,7 +114,7 @@ fn footnote() {
         tokens: [
             footnote(0, 9, [
                 footnote_label(4, 5),
-                line(7, 9, [ str(7, 8) ]),
+                paragraph(7, 8, [ str(7, 8) ]),
             ]),
         ]
     };
@@ -135,16 +135,15 @@ fn footnotes() {
         tokens: [
             footnote(0, 9, [
                 footnote_label(4, 5),
-                line(7, 9, [ str(7, 8) ]),
+                paragraph(7, 8, [ str(7, 8) ]),
             ]),
             footnote(9, 28, [
                 footnote_label(13, 15),
-                line(17, 19, [ str(17, 18) ]),
-                paragraph(22, 26, [ str(22, 26) ]),
+                paragraph(17, 27, [ str(17, 18), ws_newline(18, 19), str(22, 26) ]),
             ]),
             footnote(28, 38, [
                 footnote_label(32, 34),
-                line(36, 38, [ str(36, 37) ]),
+                paragraph(36, 37, [ str(36, 37) ]),
             ]),
         ]
     };
@@ -194,7 +193,8 @@ fn admonitions() {
 
    Next line
 
-.. danger:: Just this line
+.. danger:: Just this
+   line
 ",
         rule: Rule::document,
         tokens: [
@@ -203,12 +203,32 @@ fn admonitions() {
                 paragraph(13, 27, [ str(13, 27) ]),
             ]),
             admonition(28, 73, [
-                line(44, 58, [ str(44, 57) ]),
+                admonition_title(44, 57, [ str(44, 57) ]),
                 paragraph(62, 71, [ str(62, 71) ]),
             ]),
-            admonition_gen(73, 100, [
+            admonition_gen(73, 103, [
                 admonition_type(76, 82),
-                line(85, 100, [ str(85, 99) ]),
+                paragraph(85, 103, [ str(85, 94), ws_newline(94, 95), str(98, 102) ]),
+            ]),
+        ]
+    };
+}
+
+#[test]
+fn admonition_title_continued() {
+    parses_to! {
+        parser: RstParser,
+        input: "\
+.. admonition:: Long title
+   continued here
+
+   Body.
+",
+        rule: Rule::document,
+        tokens: [
+            admonition(0, 55, [
+                admonition_title(16, 44, [ str(16, 26), ws_newline(26, 27), str(30, 44) ]),
+                paragraph(49, 54, [ str(49, 54) ]),
             ]),
         ]
     };
@@ -306,7 +326,7 @@ Paragraph.
             paragraph(0, 10, [ str(0, 10) ]),
             block_quote(12, 46, [
                 paragraph(15, 27, [ str(15, 27) ]),
-                attribution(29, 46, [ str(35, 46) ]),
+                attribution(32, 46, [ str(35, 46) ]),
             ]),
             paragraph(48, 58, [ str(48, 58) ]),
         ]
@@ -332,7 +352,7 @@ Paragraph.
             paragraph(0, 10, [ str(0, 10) ]),
             block_quote(12, 71, [
                 paragraph(15, 27, [ str(15, 27) ]),
-                attribution(29, 71, [ str(34, 54), ws_newline(54, 55), str(58, 70) ]),
+                attribution(32, 71, [ str(34, 54), ws_newline(54, 55), str(58, 70) ]),
             ]),
             paragraph(72, 82, [ str(72, 82) ]),
         ]
@@ -361,7 +381,7 @@ Paragraph.
             block_quote(12, 102, [
                 paragraph(15, 37, [ str(15, 37) ]),
                 paragraph(42, 54, [ str(42, 54) ]),
-                attribution(56, 102, [ str(62, 82), ws_newline(82, 83), str(89, 101) ])
+                attribution(59, 102, [ str(62, 82), ws_newline(82, 83), str(89, 101) ])
             ]),
             paragraph(103, 113, [ str(103, 113) ]),
         ]
@@ -390,11 +410,11 @@ Paragraph.
             paragraph(0, 10, [ str(0, 10) ]),
             block_quote(12, 50, [
                 paragraph(15, 29, [ str(15, 29) ]),
-                attribution(31, 50, [ str(37, 50) ]),
+                attribution(34, 50, [ str(37, 50) ]),
             ]),
             block_quote(52, 89, [
                 paragraph(55, 69, [ str(55, 69) ]),
-                attribution(71, 89, [ str(76, 89) ]),
+                attribution(74, 89, [ str(76, 89) ]),
             ]),
             paragraph(91, 101, [ str(91, 101) ]),
         ]
@@ -770,19 +790,19 @@ paragraph
             paragraph(0, 9, [ str(0, 9) ]),
             bullet_list(11, 131, [
                 bullet_item(11, 21, [
-                    line(14, 21, [ str(14, 20) ]),
+                    paragraph(14, 20, [ str(14, 20) ]),
                 ]),
                 bullet_item(21, 131, [
-                    line(24, 31, [ str(24, 30) ]),
-                    paragraph(34, 74, [
+                    paragraph(24, 74, [
+                        str(24, 30), ws_newline(30, 31),
                         str(34, 43), ws_newline(43, 44),
                         str(47, 58), ws_newline(58, 59),
                         str(62, 73),
                     ]),
                     bullet_list(77, 131, [
-                        bullet_item( 77,  93, [ line( 79,  93, [str( 79,  92)]) ]),
-                        bullet_item( 96, 112, [ line( 98, 112, [str( 98, 111)]) ]),
-                        bullet_item(115, 131, [ line(117, 131, [str(117, 130)]) ]),
+                        bullet_item( 77,  93, [ paragraph( 79,  92, [str( 79,  92)]) ]),
+                        bullet_item( 96, 112, [ paragraph( 98, 111, [str( 98, 111)]) ]),
+                        bullet_item(115, 131, [ paragraph(117, 130, [str(117, 130)]) ]),
                     ]),
                 ]),
             ]),

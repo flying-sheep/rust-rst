@@ -154,7 +154,7 @@ Footnotes 1: [#]_, 3: [#]_, 33: [33]_, \\*: [*]_, 2: [#named]_, 4: [#]_.
 4: <sup id=\"footnote-reference-6\" class=\"footnote-reference\"><a href=\"#footnote-5\">[4]</a></sup>.</p>
 <ol class=\"footnotes\">
 <li id=\"footnote-1\" value=\"1\"><span class=\"backrefs\">(<a href=\"#footnote-reference-1\">1</a>)&nbsp;</span><p>Footnote <em>1</em></p></li>
-<li id=\"footnote-2\" value=\"33\"><span class=\"backrefs\">(<a href=\"#footnote-reference-3\">1</a>)&nbsp;</span><p>Footnote <em>33</em></p><p>More</p></li>
+<li id=\"footnote-2\" value=\"33\"><span class=\"backrefs\">(<a href=\"#footnote-reference-3\">1</a>)&nbsp;</span><p>Footnote <em>33</em> More</p></li>
 <li id=\"named\" value=\"2\"><span class=\"backrefs\">(<a href=\"#footnote-reference-5\">1</a>)&nbsp;</span><p>Footnote <em>2</em></p></li>
 <li id=\"footnote-3\" value=\"3\"><span class=\"backrefs\">(<a href=\"#footnote-reference-2\">1</a>)&nbsp;</span><p>Footnote <em>3</em></p></li>
 <li id=\"footnote-4\" value=\"1\" class=\"symbol\"><span class=\"backrefs\">(<a href=\"#footnote-reference-4\">1</a>)&nbsp;</span><p>Symbol</p></li>
@@ -378,6 +378,19 @@ after
 </aside>
 <p>after</p>\
 ",
+    );
+}
+
+#[test]
+fn admonition_title_continued() {
+    check_renders_to(
+        "\
+.. admonition:: Long title
+   continued here
+
+   Body.
+",
+        "<aside class=\"admonition admonition-long-title-continued-here\"><p class=\"admonition-title\">Long title continued here</p><p>Body.</p></aside>",
     );
 }
 

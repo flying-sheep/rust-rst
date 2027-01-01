@@ -125,12 +125,9 @@ fn convert_target(pair: Pair<Rule>) -> Result<e::Target> {
 fn convert_footnote(pair: Pair<Rule>) -> Result<e::Footnote> {
     let mut pairs = pair.into_inner();
     let label = pairs.next().unwrap().as_str();
-    let mut children: Vec<c::SubFootnote> = vec![];
-    // turn `line` into paragraph
-    children.push(convert_paragraph(pairs.next().unwrap())?.into());
-    for p in pairs {
-        children.push(convert_body_elem(p)?.into());
-    }
+    let children = pairs
+        .map(|p| Ok(convert_body_elem(p)?.into()))
+        .collect::<Result<_>>()?;
     let mut footnote = e::Footnote::with_children(children);
     footnote.extra_mut().auto = label.chars().next().unwrap().try_into().ok();
     match footnote.extra().auto {
@@ -239,13 +236,7 @@ fn convert_admonition(pair: Pair<Rule>) -> Result<e::Admonition> {
 fn convert_admonition_gen(pair: Pair<Rule>) -> Result<c::BodyElement> {
     let mut iter = pair.into_inner();
     let typ = iter.next().unwrap().as_str();
-    let children: Vec<c::BodyElement> = iter
-        .map(|p| match p.as_rule() {
-            // text on the directive line itself (`.. note:: text`)
-            Rule::line => Ok(convert_paragraph(p)?.into()),
-            _ => convert_body_elem(p),
-        })
-        .collect::<Result<_, _>>()?;
+    let children: Vec<c::BodyElement> = iter.map(convert_body_elem).collect::<Result<_>>()?;
     // directive names are case-insensitive
     Ok(match typ.to_ascii_lowercase().as_str() {
         "attention" => e::Attention::with_children(children).into(),
@@ -270,11 +261,10 @@ fn convert_bullet_list(pair: Pair<Rule>) -> Result<e::BulletList> {
 }
 
 fn convert_bullet_item(pair: Pair<Rule>) -> Result<e::ListItem> {
-    let mut iter = pair.into_inner();
-    let mut children: Vec<c::BodyElement> = vec![convert_paragraph(iter.next().unwrap())?.into()];
-    for p in iter {
-        children.push(convert_body_elem(p)?);
-    }
+    let children = pair
+        .into_inner()
+        .map(convert_body_elem)
+        .collect::<Result<_>>()?;
     Ok(e::ListItem::with_children(children))
 }
 

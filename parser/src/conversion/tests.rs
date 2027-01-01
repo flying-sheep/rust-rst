@@ -204,13 +204,16 @@ fn attribution(rst: &str) -> e::Attribution {
 
 #[test]
 fn convert_attribution() {
+    // no final newline
     for dash in ["--", "---", "\u{2014}", "-- "] {
-        let a = attribution(&format!("Para.\n\n   Quoted text.\n\n   {dash}Name\n"));
+        let a = attribution(&format!("Para.\n\n   Quoted text.\n\n   {dash}Name"));
         assert_eq!(a.children(), &["Name".into()], "{dash:?}");
     }
     for typ in ["epigraph", "highlights", "pull-quote"] {
-        let a = attribution(&format!(".. {typ}::\n\n   Quoted text.\n\n   -- Name\n"));
-        assert_eq!(a.children(), &["Name".into()], "{typ}");
+        for quote in ["\n\n   Quoted text.", " Quoted\n   text."] {
+            let a = attribution(&format!(".. {typ}::{quote}\n\n   -- Name\n"));
+            assert_eq!(a.children(), &["Name".into()], "{typ} {quote:?}");
+        }
     }
 }
 
