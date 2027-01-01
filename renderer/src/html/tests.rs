@@ -49,6 +49,14 @@ __ http://www.test.com/test_url
 */
 
 #[test]
+fn anonymous_embedded_uri() {
+    check_renders_to(
+        "`one <http://one.org/>`__, `<http://two.org/>`__, and `three <three_>`__.\n\n.. _three: http://three.org/\n",
+        "<p><a href=\"http://one.org/\">one</a>, <a href=\"http://two.org/\">http://two.org/</a>, and <a href=\"http://three.org/\">three</a>.</p>",
+    );
+}
+
+#[test]
 fn two_paragraphs() {
     check_renders_to(
         "One paragraph.\n\nTwo paragraphs.",
@@ -69,6 +77,14 @@ reference and the target.
 <p>A simple <a href=\"http://www.test.com/test_url\">named reference</a> with stuff in between the \
 reference and the target.</p>\
 ",
+    );
+}
+
+#[test]
+fn reference_name_normalization() {
+    check_renders_to(
+        "Foo_, `foo  BAR`_, and `foo\nbar`_\n\n.. _foo: http://foo.org/\n.. _Foo Bar: http://foobar.org/\n",
+        "<p><a href=\"http://foo.org/\">Foo</a>, <a href=\"http://foobar.org/\">foo  BAR</a>, and <a href=\"http://foobar.org/\">foo\nbar</a></p>",
     );
 }
 
@@ -129,6 +145,18 @@ hello ``foo.map(|world| world + 42)``
 }
 
 #[test]
+fn auto_numbered_footnotes() {
+    check_renders_to(
+        "[#]_ [#]_ [#]_\n\n.. [#] One\n.. [#] Two\n.. [#] Three\n",
+        "<p><sup id=\"footnote-reference-1\" class=\"footnote-reference\"><a href=\"#footnote-1\">[1]</a></sup> <sup id=\"footnote-reference-2\" class=\"footnote-reference\"><a href=\"#footnote-2\">[2]</a></sup> <sup id=\"footnote-reference-3\" class=\"footnote-reference\"><a href=\"#footnote-3\">[3]</a></sup></p>\n<ol class=\"footnotes\">\n<li id=\"footnote-1\" value=\"1\"><span class=\"backrefs\">(<a href=\"#footnote-reference-1\">1</a>)&nbsp;</span><p>One</p></li>\n<li id=\"footnote-2\" value=\"2\"><span class=\"backrefs\">(<a href=\"#footnote-reference-2\">1</a>)&nbsp;</span><p>Two</p></li>\n<li id=\"footnote-3\" value=\"3\"><span class=\"backrefs\">(<a href=\"#footnote-reference-3\">1</a>)&nbsp;</span><p>Three</p></li>\n</ol>",
+    );
+    check_renders_to(
+        "[1]_ [#]_\n\n.. [1] One\n.. [#] Two\n",
+        "<p><sup id=\"footnote-reference-1\" class=\"footnote-reference\"><a href=\"#footnote-1\">[1]</a></sup> <sup id=\"footnote-reference-2\" class=\"footnote-reference\"><a href=\"#footnote-2\">[2]</a></sup></p>\n<ol class=\"footnotes\">\n<li id=\"footnote-1\" value=\"1\"><span class=\"backrefs\">(<a href=\"#footnote-reference-1\">1</a>)&nbsp;</span><p>One</p></li>\n<li id=\"footnote-2\" value=\"2\"><span class=\"backrefs\">(<a href=\"#footnote-reference-2\">1</a>)&nbsp;</span><p>Two</p></li>\n</ol>",
+    );
+}
+
+#[test]
 fn footnote() {
     // TODO: reference resolution
     // TODO: auto-numbering over separate blocks
@@ -154,7 +182,7 @@ Footnotes 1: [#]_, 3: [#]_, 33: [33]_, \\*: [*]_, 2: [#named]_, 4: [#]_.
 4: <sup id=\"footnote-reference-6\" class=\"footnote-reference\"><a href=\"#footnote-5\">[4]</a></sup>.</p>
 <ol class=\"footnotes\">
 <li id=\"footnote-1\" value=\"1\"><span class=\"backrefs\">(<a href=\"#footnote-reference-1\">1</a>)&nbsp;</span><p>Footnote <em>1</em></p></li>
-<li id=\"footnote-2\" value=\"33\"><span class=\"backrefs\">(<a href=\"#footnote-reference-3\">1</a>)&nbsp;</span><p>Footnote <em>33</em></p><p>More</p></li>
+<li id=\"footnote-2\" value=\"33\"><span class=\"backrefs\">(<a href=\"#footnote-reference-3\">1</a>)&nbsp;</span><p>Footnote <em>33</em> More</p></li>
 <li id=\"named\" value=\"2\"><span class=\"backrefs\">(<a href=\"#footnote-reference-5\">1</a>)&nbsp;</span><p>Footnote <em>2</em></p></li>
 <li id=\"footnote-3\" value=\"3\"><span class=\"backrefs\">(<a href=\"#footnote-reference-2\">1</a>)&nbsp;</span><p>Footnote <em>3</em></p></li>
 <li id=\"footnote-4\" value=\"1\" class=\"symbol\"><span class=\"backrefs\">(<a href=\"#footnote-reference-4\">1</a>)&nbsp;</span><p>Symbol</p></li>
@@ -358,6 +386,24 @@ fn bullet_list() {
 }
 
 #[test]
+fn block_quote_attribution() {
+    check_renders_to(
+        "\
+Para.
+
+   Quoted text.
+
+   -- Name,
+      *Book*
+",
+        "\
+<p>Para.</p>
+<blockquote><p>Quoted text.</p><cite>Name, <em>Book</em></cite></blockquote>\
+",
+    );
+}
+
+#[test]
 fn admonition_nested() {
     check_renders_to(
         "\
@@ -384,6 +430,19 @@ after
 </aside>
 <p>after</p>\
 ",
+    );
+}
+
+#[test]
+fn admonition_title_continued() {
+    check_renders_to(
+        "\
+.. admonition:: Long title
+   continued here
+
+   Body.
+",
+        "<aside class=\"admonition admonition-long-title-continued-here\"><p class=\"admonition-title\">Long title continued here</p><p>Body.</p></aside>",
     );
 }
 

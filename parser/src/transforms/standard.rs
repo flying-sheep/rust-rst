@@ -50,6 +50,7 @@ use document_tree::{
 use linearize::StaticMap;
 
 use super::{Transform, Visit};
+use crate::conversion::fully_normalize_name;
 
 #[must_use]
 pub fn standard_transform(doc: Document) -> Document {
@@ -116,7 +117,7 @@ impl Pass1 {
                     .zip(1usize..) // https://github.com/rust-lang/rust/pull/127534
                     .enumerate()
                     .find_map(|(i, (n1, n2))| (n1.get() != n2).then_some(ONE.saturating_add(i)))
-                    .unwrap_or(n)
+                    .unwrap_or(n.saturating_add(1))
             }
             FootnoteType::Symbol => {
                 if cfg!(debug_assertions) {
@@ -249,6 +250,7 @@ impl<'tree> Visit<'tree> for Pass2<'_> {
     fn visit_target(&mut self, e: &'tree e::Target) {
         if let Some(uri) = &e.extra().refuri {
             for name in e.names() {
+                debug_assert_normalized(name);
                 self.named_targets
                     .insert(name.clone(), NamedTargetType::ExternalLink(uri.clone()));
             }
@@ -295,6 +297,15 @@ impl<'tree> Visit<'tree> for Pass2<'_> {
     }
 }
 
+/// The parser stores reference names and target names normalized, like docutils.
+fn debug_assert_normalized(name: &NameToken) {
+    debug_assert_eq!(
+        name,
+        &fully_normalize_name(&name.0),
+        "Reference name not normalized"
+    );
+}
+
 #[derive(Debug)]
 struct Pass3<'p2>(&'p2 Pass2<'p2>);
 impl<'p2> Pass3<'p2> {
@@ -304,8 +315,8 @@ impl<'p2> Pass3<'p2> {
             refname.len() == 1,
             "Expected exactly one name in a reference."
         );
-        let name = refname[0].clone();
-        match self.0.named_targets.get(&name)? {
+        debug_assert_normalized(&refname[0]);
+        match self.0.named_targets.get(&refname[0])? {
             NamedTargetType::ExternalLink(url) => Some(url),
             _ => unimplemented!(),
         }

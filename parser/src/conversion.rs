@@ -97,3 +97,9 @@ pub fn whitespace_normalize_name(name: &str) -> String {
     }
     ret
 }
+
+/// Normalizes a reference name in terms of whitespace and case.
+/// Equivalent to docutils's `docutils.nodes.fully_normalize_name`.
+pub fn fully_normalize_name(name: &str) -> at::NameToken {
+    at::NameToken(whitespace_normalize_name(name).to_lowercase())
+}
