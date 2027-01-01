@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0](https://github.com/flying-sheep/rust-rst/compare/rst_renderer-v0.5.1...rst_renderer-v0.6.0) - 2027-01-01
+
+### Added
+
+- add rendering options to CLI (+`pretty` option) ([#96](https://github.com/flying-sheep/rust-rst/pull/96))
+- render options ([#24](https://github.com/flying-sheep/rust-rst/pull/24))
+
+### Fixed
+
+- *(parser)* resolve named footnote references by name ([#103](https://github.com/flying-sheep/rust-rst/pull/103))
+- *(parser)* match reference names regardless of case and whitespace ([#104](https://github.com/flying-sheep/rust-rst/pull/104))
+- *(parser)* accept two underscores after an embedded URI ([#105](https://github.com/flying-sheep/rust-rst/pull/105))
+- *(parser)* give each auto-numbered footnote its own number ([#102](https://github.com/flying-sheep/rust-rst/pull/102))
+- keep joined: multiline admonition titles, list items, … ([#98](https://github.com/flying-sheep/rust-rst/pull/98))
+- *(document_tree)* serialize text in inline elements ([#101](https://github.com/flying-sheep/rust-rst/pull/101))
+- handle attributions in block quotes ([#106](https://github.com/flying-sheep/rust-rst/pull/106))
+- respect `opts.standalone` for JSON rendering ([#95](https://github.com/flying-sheep/rust-rst/pull/95))
+- *(parser)* convert generic admonitions with a title and body ([#92](https://github.com/flying-sheep/rust-rst/pull/92))
+
+### Other
+
+- update deps ([#88](https://github.com/flying-sheep/rust-rst/pull/88))
+
 ## [0.5.1](https://github.com/flying-sheep/rust-rst/compare/rst_renderer-v0.5.0...rst_renderer-v0.5.1) - 2026-12-23
 
 ### Other
