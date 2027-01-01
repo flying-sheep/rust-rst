@@ -1,6 +1,7 @@
 use std::io::Write;
 
 use anyhow::{Result, bail};
+use heck::ToTitleCase as _;
 
 // use crate::url::Url;
 use super::{HTMLRender, HTMLRenderer, escape_html, footnote_symbol};
@@ -231,7 +232,7 @@ macro_rules! impl_html_render_admonition {( $($type:ident => $class:literal),+ )
     impl HTMLRender for e::$type {
         fn render_html<W>(&self, renderer: &mut HTMLRenderer<W>) -> Result<()> where W: Write {
             write_admonition_start(renderer, Some($class), self.classes())?;
-            write_admonition_header(renderer, &c::TextOrInlineElement::from($class))?;
+            write_admonition_header(renderer, &c::TextOrInlineElement::from(format!("{}!", $class.to_title_case())))?;
             self.children().render_html(renderer)?;
             write!(renderer.stream, "</aside>")?;
             Ok(())
