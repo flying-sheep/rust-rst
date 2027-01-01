@@ -3,7 +3,8 @@ use clap::Parser;
 
 use rst_parser::parse;
 use rst_renderer::{
-    SchemaSettings, render_html, render_json, render_json_schema_document, render_xml,
+    RenderOptions, SchemaSettings, render_html, render_json, render_json_schema_document,
+    render_xml,
 };
 
 use std::io::{self, Read};
@@ -41,6 +42,8 @@ struct Cli {
     /// Print schema
     #[arg(long, num_args = ..=1, require_equals = true, default_missing_value = "draft7")]
     schema: Option<SchemaVersion>,
+    #[command(flatten)]
+    render: RenderOptions,
 }
 
 fn main() -> Result<()> {
@@ -67,9 +70,9 @@ fn main() -> Result<()> {
     let content = preprocess_content(args.file.as_deref())?;
     let document = parse(&content)?;
     match args.format {
-        Format::Json => render_json(&document, stdout, true)?,
-        Format::Xml => render_xml(&document, stdout, true)?,
-        Format::Html => render_html(&document, stdout, true)?,
+        Format::Json => render_json(&document, stdout, args.render)?,
+        Format::Xml => render_xml(&document, stdout, args.render)?,
+        Format::Html => render_html(&document, stdout, args.render)?,
     }
     Ok(())
 }

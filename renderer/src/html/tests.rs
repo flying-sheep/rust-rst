@@ -334,6 +334,24 @@ fn bullet_list() {
 }
 
 #[test]
+fn block_quote_attribution() {
+    check_renders_to(
+        "\
+Para.
+
+   Quoted text.
+
+   -- Name,
+      *Book*
+",
+        "\
+<p>Para.</p>
+<blockquote><p>Quoted text.</p><cite>Name, <em>Book</em></cite></blockquote>\
+",
+    );
+}
+
+#[test]
 fn admonition_nested() {
     check_renders_to(
         "\
