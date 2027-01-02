@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.6](https://github.com/flying-sheep/rust-rst/compare/rst-v0.4.5...rst-v0.4.6) - 2027-01-02
+
+### Other
+
+- updated the following local packages: rst_parser, rst_renderer
+
 ## [0.4.5](https://github.com/flying-sheep/rust-rst/compare/rst-v0.4.4...rst-v0.4.5) - 2027-01-01
 
 ### Added

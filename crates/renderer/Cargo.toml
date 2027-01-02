@@ -1,6 +1,6 @@
 [package]
 name = 'rst_renderer'
-version = "0.6.0"
+version = "0.6.1"
 authors = ['Philipp A. <flying-sheep@web.de>']
 edition = '2024'
 description = 'a reStructuredText renderer'

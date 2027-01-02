@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.3](https://github.com/flying-sheep/rust-rst/compare/rst_parser-v0.5.2...rst_parser-v0.5.3) - 2027-01-02
+
+### Fixed
+
+- *(parser)* don’t start or end inline markup inside a word ([#117](https://github.com/flying-sheep/rust-rst/pull/117))
+
+### Other
+
+- crate subdirectory ([#114](https://github.com/flying-sheep/rust-rst/pull/114))
+
 ## [0.5.2](https://github.com/flying-sheep/rust-rst/compare/rst_parser-v0.5.1...rst_parser-v0.5.2) - 2027-01-01
 
 ### Fixed
