@@ -195,7 +195,10 @@ inline_special = _{
 //     | symbol
 }
 
-str = { (!(NEWLINE | inline_special) ~ ANY)+ }
+str = { (!(NEWLINE | inline_special) ~ (word_markup_start | "**" ~ !"*" | ANY))+ }
+// Inline markup can’t start or end inside a word. https://docutils.sourceforge.io/docs/ref/rst/restructuredtext.html#inline-markup-recognition-rules
+word_char         = _{ LETTER | NUMBER }
+word_markup_start = _{ word_char ~ ("*"+ | "``") }
 
 // simple formatting
 inline_nested = _{ inline_special | str_nested }
@@ -203,11 +206,11 @@ str_nested    =  { word_nested ~ ( " "+ ~ word_nested)* }
 // TODO: allow ` in emph
 word_nested   = _{ (!(NEWLINE | " " | inline_special | "*" | "`") ~ ANY)+ }
 
-emph_outer    = _{ "*" ~ emph ~ "*" }
+emph_outer    = _{ "*" ~ emph ~ "*" ~ !word_char }
 emph          =  { (!("*"|" ") ~ inline_nested)+ ~ (" "+ ~ (!("*"|" ") ~ inline_nested)+)* }
-strong_outer  = _{ "**" ~ strong ~ "**" }
+strong_outer  = _{ "**" ~ strong ~ "**" ~ !word_char }
 strong        =  { (!("*"|" ") ~ inline_nested)+ ~ (" "+ ~ (!("*"|" ") ~ inline_nested)+)* }
-literal_outer = _{ "``" ~ literal ~ "``" }
+literal_outer = _{ "``" ~ literal ~ "``" ~ !word_char }
 literal       =  { (!"``" ~ ANY)+ }
 
 // inline links
