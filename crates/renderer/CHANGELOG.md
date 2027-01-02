@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.1](https://github.com/flying-sheep/rust-rst/compare/rst_renderer-v0.6.0...rst_renderer-v0.6.1) - 2027-01-02
+
+### Added
+
+- add admonition titles ([#116](https://github.com/flying-sheep/rust-rst/pull/116))
+
+### Other
+
+- crate subdirectory ([#114](https://github.com/flying-sheep/rust-rst/pull/114))
+
 ## [0.6.0](https://github.com/flying-sheep/rust-rst/compare/rst_renderer-v0.5.1...rst_renderer-v0.6.0) - 2027-01-01
 
 ### Added

@@ -1,6 +1,6 @@
 [package]
 name = 'rst_parser'
-version = "0.5.2"
+version = "0.5.3"
 authors = ['Philipp A. <flying-sheep@web.de>']
 edition = '2024'
 description = 'a reStructuredText parser'
